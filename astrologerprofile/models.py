@@ -1,0 +1,29 @@
+from django.db import models
+from account.models import User,BaseModel
+from userprofile.models import UserProfile
+# Create your models here.
+
+class AstrologerProfile(BaseModel):
+    user = models.ForeignKey(User,models.CASCADE)
+    is_verified = models.BooleanField(default=False)
+    profile_picture = models.ImageField(blank=True,null=True)
+    years_of_experience = models.IntegerField(null=True,blank=True)
+    charges_per_min = models.IntegerField(null=True,blank=True)
+    language = models.CharField(max_length=100,blank=True)
+    specialization = models.CharField(max_length=100,blank=True)
+    total_number_of_orders = models.IntegerField(null=True,blank=True)
+    total_number_of_min_chat_with_user = models.IntegerField(null=True,blank=True)
+    total_number_of_call_chat_with_user = models.IntegerField(null=True,blank=True)
+    certificate_of_astrology = models.FileField(null=True,blank=True)
+
+class Reviews(BaseModel):
+    astrologer_reviews = models.ForeignKey(AstrologerProfile,models.CASCADE,blank=True,null=True)
+    user_profile = models.ForeignKey(UserProfile,models.CASCADE,blank=True,null=True)
+    review = models.TextField(null=True,blank=True)
+    rating = models.IntegerField(null=True,blank=True)
+
+
+class FollowAstrologer(BaseModel):
+    astrologer_follow = models.ForeignKey(AstrologerProfile,models.CASCADE,blank=True,null=True)
+    user_profile = models.ManyToManyField(UserProfile,blank=True,null=True)
+    

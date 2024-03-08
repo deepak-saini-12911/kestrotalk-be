@@ -1,0 +1,17 @@
+from django.db import models
+from account.models import User,BaseModel
+# Create your models here.
+
+class UserProfile(BaseModel):
+    user = models.ForeignKey(User,models.CASCADE)
+    profile_picture = models.ImageField(null=True,blank=True)
+    full_name = models.CharField(max_length=100,null=True,blank=True)
+    date_of_birth = models.CharField(max_length=100,null=True,blank=True)
+    time_of_birth = models.CharField(max_length=100,null=True,blank=True)
+    place_of_birth = models.CharField(max_length=100,null=True,blank=True)
+    current_address = models.CharField(max_length=100,null=True,blank=True)
+    pincode = models.IntegerField(null=True,blank=True)
+    city_state_address = models.CharField(max_length=100,null=True,blank=True)
+    # def __str__(self):
+    #     return self.full_name
+    

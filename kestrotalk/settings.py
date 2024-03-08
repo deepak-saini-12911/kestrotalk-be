@@ -25,7 +25,7 @@ SECRET_KEY = 'django-insecure-8tum4rum*z^iu%1(58zpof9m#qga2jv8wpr&h9wuilfk7&7&q8
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = ['*']
 
 
 # Application definition
@@ -43,6 +43,10 @@ INSTALLED_APPS = [
     'rest_framework',# instal  rest_framework
     'corsheaders',# for the react allow cors policy
     'import_export',
+    'userprofile',
+    'astrologerprofile',
+    'drf_yasg',
+
 ]
 
 MIDDLEWARE = [
@@ -201,3 +205,9 @@ STATIC_URL = '/static/'
 MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
 MEDIA_URL = '/media/'
 
+
+
+#  swagger apis integrations
+SWAGGER_SETTINGS = {
+    'DEFAULT_INFO': 'kestrotalk.api.urls.api_info',
+}
