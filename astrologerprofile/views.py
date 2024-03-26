@@ -8,7 +8,6 @@ from rest_framework import status
 from rest_framework.views import APIView
 # Create your views here.
 
-
 class AstrologerProfileApiview(APIView):
     permission_classes = [IsAuthenticated]
     def get_object(self, pk):
@@ -102,7 +101,7 @@ class ReviewsApiview(APIView):
     def post(self, request, format=None):
             current_user = request.user
             mutable_data = request.data.copy()
-            mutable_data['user'] = current_user.id 
+            mutable_data['user_profile'] = current_user.userprofile.id 
             
             serializer = ReviewsSerializers(data=mutable_data)
 

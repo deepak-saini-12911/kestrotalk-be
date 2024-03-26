@@ -3,6 +3,11 @@ from account.models import User,BaseModel
 from userprofile.models import UserProfile
 # Create your models here.
 
+class Category(BaseModel):
+    category_name = models.CharField(max_length=100,null=True,blank=True)
+    def __str__(self):
+        return self.category_name
+
 class AstrologerProfile(BaseModel):
     user = models.ForeignKey(User,models.CASCADE)
     is_verified = models.BooleanField(default=False)
@@ -14,7 +19,9 @@ class AstrologerProfile(BaseModel):
     total_number_of_orders = models.IntegerField(null=True,blank=True)
     total_number_of_min_chat_with_user = models.IntegerField(null=True,blank=True)
     total_number_of_call_chat_with_user = models.IntegerField(null=True,blank=True)
+    bio = models.TextField(null=True,blank=True)
     certificate_of_astrology = models.FileField(null=True,blank=True)
+    category_names = models.ForeignKey(Category,models.CASCADE,null=True,blank=True)
 
 class Reviews(BaseModel):
     astrologer_reviews = models.ForeignKey(AstrologerProfile,models.CASCADE,blank=True,null=True)
