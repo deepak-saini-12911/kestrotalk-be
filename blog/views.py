@@ -27,7 +27,7 @@ class BlogAPIview(APIView):
                 data = Blogs.objects.all().order_by("-created_at")
                 serializer = BlogSerializers(data, many=True)
                 response_data = {
-                    'message': 'BLog  Created Successfully',
+                    'message': 'BLog  Get Successfully',
                     'data': serializer.data
                 }
 
@@ -95,7 +95,7 @@ class LatestBlogAPIview(APIView):
                 data = Blogs.objects.all().order_by("-created_at")[:5]
                 serializer = BlogSerializers(data, many=True)
                 response_data = {
-                    'message': 'BLog  Created Successfully',
+                    'message': 'BLog  Get Successfully',
                     'data': serializer.data
                 }
 

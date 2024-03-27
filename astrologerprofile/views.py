@@ -93,7 +93,7 @@ class ReviewsApiview(APIView):
                 data = Reviews.objects.all().order_by("-created_at")
                 serializer = ReviewsSerializers(data, many=True)
                 response_data = {
-                    'message': 'Reviews  Created Successfully',
+                    'message': 'Reviews  Get Successfully',
                     'data': serializer.data
                 }
 
@@ -160,7 +160,7 @@ class FollowAstrologerApiview(APIView):
                 data = FollowAstrologer.objects.all().order_by("-created_at")
                 serializer = FollowAstrologerSerializers(data, many=True)
                 response_data = {
-                    'message': 'Follow Astrologer  Created Successfully',
+                    'message': 'Follow Astrologer  Get Successfully',
                     'data': serializer.data
                 }
 
