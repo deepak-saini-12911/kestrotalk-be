@@ -6,17 +6,6 @@ class UserProfileSerializers(serializers.ModelSerializer):
     class Meta:
         model = UserProfile
         fields = "__all__"
-    # def create(self, validated_data):
-    #     user = validated_data.get('user')
-        
-    #     # Check if a profile already exists for the user
-    #     existing_profile = UserProfile.objects.filter(user=user).first()
-    #     if existing_profile:
-    #         # If a profile already exists, return the existing profile
-    #         return existing_profile
-    #     else:
-    #         # If no profile exists, create a new one
-    #         return super().create(validated_data)
         
     def get_user(self, instance):
         return instance.user.phone_no if instance.user else None
@@ -25,3 +14,12 @@ class UserProfileSerializers(serializers.ModelSerializer):
         response = super().to_representation(instance)
         response['user'] = self.get_user(instance)
         return response
+    def create(self, validated_data):
+        # Check if a user with the same ID already exists
+        user_id = validated_data.get('user').id
+        existing_profile = UserProfile.objects.filter(user_id=user_id).first()
+        if existing_profile:
+            raise serializers.ValidationError("User profile already exists.")
+
+        # Create a new user profile if it doesn't exist
+        return super().create(validated_data)
