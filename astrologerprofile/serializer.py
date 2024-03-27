@@ -1,7 +1,13 @@
 from rest_framework import serializers
-from .models import AstrologerProfile,Reviews,FollowAstrologer
+from .models import AstrologerProfile,Reviews,FollowAstrologer,Category
 
 # register serializers
+
+class CategorySerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Category
+        fields = "__all__"
+
 class AstrologerProfileSerializers(serializers.ModelSerializer):
     class Meta:
         model = AstrologerProfile

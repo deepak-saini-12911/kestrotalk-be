@@ -27,6 +27,7 @@ urlpatterns = [
     path('account/', include('account.urls')),
     path('user/', include('userprofile.urls')),
     path('astrologer/', include('astrologerprofile.urls')),
+    path('blog/', include('blog.urls')),
     
     path('swagger/', schema_view.with_ui('swagger', cache_timeout=0), name='schema-swagger-ui'),
 ]+static(settings.MEDIA_URL, document_root = settings.MEDIA_ROOT)

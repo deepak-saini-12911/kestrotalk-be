@@ -1,6 +1,6 @@
 from django.shortcuts import render
-from .models import AstrologerProfile,Reviews,FollowAstrologer
-from .serializer import AstrologerProfileSerializers,ReviewsSerializers,FollowAstrologerSerializers
+from .models import AstrologerProfile,Reviews,FollowAstrologer,Category
+from .serializer import AstrologerProfileSerializers,ReviewsSerializers,FollowAstrologerSerializers,CategorySerializer
 from rest_framework.permissions import IsAuthenticated
 from django.http.response import Http404
 from rest_framework.response import Response
@@ -26,7 +26,7 @@ class AstrologerProfileApiview(APIView):
                 data = AstrologerProfile.objects.all().order_by("-created_at")
                 serializer = AstrologerProfileSerializers(data, many=True)
                 response_data = {
-                    'message': 'Astrologer Profile Created Successfully',
+                    'message': 'Astrologer Profile get Successfully',
                     'data': serializer.data
                 }
 
@@ -206,4 +206,71 @@ class FollowAstrologerApiview(APIView):
 
         return Response({
             'message': 'FollowAstrologer Deleted Successfully'
+        })
+    
+
+class CategoryProfileApiview(APIView):
+    permission_classes = [IsAuthenticated]
+    def get_object(self, pk):
+        try:
+            return Category.objects.get(pk=pk)
+        except AstrologerProfile.DoesNotExist:
+            raise Http404
+        
+    def get(self, request, pk=None, format=None):
+            if pk:
+                data = self.get_object(pk)
+                serializer = CategorySerializer(data)
+                return Response(serializer.data)
+
+            else:
+                data = Category.objects.all().order_by("-created_at")
+                serializer = CategorySerializer(data, many=True)
+                response_data = {
+                    'message': 'category fetch Successfully',
+                    'data': serializer.data
+                }
+
+                return Response(response_data)
+    def post(self, request, format=None):
+            current_user = request.user
+            mutable_data = request.data.copy()
+            mutable_data['user'] = current_user.id 
+            
+            serializer = CategorySerializer(data=mutable_data)
+
+            # Check if the data passed is valid
+            serializer.is_valid(raise_exception=True)
+            serializer.save()
+            # Return Response to User
+
+            response = Response()
+
+            response.data = {
+                'message': 'category Created Successfully',
+                'data': serializer.data
+            }
+            return response
+    
+    def patch(self, request, pk=None, format=None):
+       
+        category_to_update = Category.objects.get(pk=pk)
+        serializer = CategorySerializer(category_to_update, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        response_data = {
+            'message': 'category updated Successfully',
+            'data': serializer.data
+        }
+        return Response(response_data, status=status.HTTP_200_OK)
+
+        
+    def delete(self, request, pk, format=None):
+        category_to_delete =  Category.objects.get(pk=pk)
+
+            # delete the todo
+        category_to_delete.delete()
+
+        return Response({
+            'message': 'category Deleted Successfully'
         })

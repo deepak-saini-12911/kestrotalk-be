@@ -46,6 +46,8 @@ INSTALLED_APPS = [
     'userprofile',
     'astrologerprofile',
     'drf_yasg',
+    'tinymce',
+    'blog',
 
 ]
 

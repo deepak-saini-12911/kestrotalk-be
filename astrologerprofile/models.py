@@ -28,7 +28,7 @@ class AstrologerProfile(BaseModel):
     state = models.CharField(max_length=100,null=True,blank=True)
     address = models.CharField(max_length=100,null=True,blank=True)
     certificate_of_astrology = models.FileField(null=True,blank=True)
-    category_names = models.ForeignKey(Category,models.CASCADE,null=True,blank=True)
+    category_names = models.ManyToManyField(Category,null=True,blank=True)
 
 class Reviews(BaseModel):
     astrologer_reviews = models.ForeignKey(AstrologerProfile,models.CASCADE,blank=True,null=True)
