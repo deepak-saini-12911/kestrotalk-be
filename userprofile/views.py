@@ -22,7 +22,8 @@ class UserProfileApiview(APIView):
                 return Response(serializer.data)
 
             else:
-                data = UserProfile.objects.all().order_by("-created_at")
+                user = request.user
+                data = UserProfile.objects.filter(user=user).order_by("-created_at")
                 serializer = UserProfileSerializers(data, many=True)
                 response_data = {
                     'message': 'UserProfile Created Successfully',
