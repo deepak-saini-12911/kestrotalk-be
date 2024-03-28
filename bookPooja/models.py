@@ -10,11 +10,10 @@ class BookPooja(BaseModel):
     time = models.TimeField(null=True,blank=True)
     tumbnail = models.ImageField(null=True,blank=True)
     description = HTMLField()
-    seats = models.IntegerField(null=True,blank=True)
     price = models.FloatField(null=True,blank=True)
 
 
 class JoinPooja(BaseModel):
     user_name = models.ForeignKey(User,models.CASCADE,null=True,blank=True)
     payment_done = models.BooleanField(default=False)
-    book_pooja = models.ForeignKey(BookPooja,null=True,blank=True)
+    book_pooja = models.ForeignKey(BookPooja,models.CASCADE,null=True,blank=True)
