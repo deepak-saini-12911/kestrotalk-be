@@ -28,6 +28,17 @@ class User(AbstractUser):
             'access': str(refresh.access_token)
         }
 
+
 class BaseModel(models.Model):
     created_at = models.DateTimeField(default=timezone.now)
     updated_at = models.DateTimeField(auto_now=True)
+
+class OneTimePassword(BaseModel):
+    user = models.ForeignKey(User, on_delete=models.CASCADE)
+    otp = models.CharField(max_length=6, blank=True, null=True)
+    expired = models.BooleanField(default=False)
+
+    @property
+    def is_expired(self):
+        return self.expired or (timezone.now() > self.created_at + timezone.timedelta(minutes=2))
+

@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from .models import AstrologerProfile,Reviews,FollowAstrologer,Category
+from .models import *
 
 # register serializers
 
@@ -9,6 +9,7 @@ class CategorySerializer(serializers.ModelSerializer):
         fields = "__all__"
 
 class AstrologerProfileSerializers(serializers.ModelSerializer):
+    category_names = serializers.SerializerMethodField()
     class Meta:
         model = AstrologerProfile
         fields = '__all__'
@@ -22,6 +23,19 @@ class AstrologerProfileSerializers(serializers.ModelSerializer):
         if user:
             return f"{user.first_name} {user.last_name}"
         return None
+
+    def create(self, validated_data):
+            # Check if a user with the same ID already exists
+        user_id = validated_data.get('user').id
+        existing_profile = AstrologerProfile.objects.filter(user_id=user_id).first()
+        if existing_profile:
+            raise serializers.ValidationError("Astrologer profile already exists.")
+
+        # Create a new user profile if it doesn't exist
+        return super().create(validated_data)
+    def get_category_names(self, instance):
+        categories = instance.category_names.all()
+        return [category.category_name for category in categories]
     
 class FollowAstrologerSerializers(serializers.ModelSerializer):
     class Meta:
@@ -33,3 +47,8 @@ class ReviewsSerializers(serializers.ModelSerializer):
         model = Reviews
         fields = '__all__'
     
+
+class TopAstrologerSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = TopAstrologer
+        fields = "__all__"

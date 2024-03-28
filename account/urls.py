@@ -1,5 +1,5 @@
 from django.urls import path,include
-from .views import Register,Login,userData,update_profile,PasswordResetAPIView
+from .views import Register,Login,userData,update_profile,PasswordResetAPIView,OTPVerificationView,ResendOTPAPIview
 from django.contrib.auth.views import PasswordResetView, PasswordResetDoneView, PasswordResetConfirmView, PasswordResetCompleteView
 
 urlpatterns = [
@@ -7,7 +7,8 @@ urlpatterns = [
      path('login/', Login.as_view(),name="login"),
      path('profile/',userData.as_view(),name="profile"),
      path('update-profile/',update_profile.as_view(),name="update_profile"),
-
+     path('verify-otp/', OTPVerificationView.as_view(), name='OTPVerificationView'),
+     path('resend-otp/', ResendOTPAPIview.as_view(), name='ResendOTPAPIview'),
      path('password_reset/', PasswordResetView.as_view(), name='account_password_reset'),
     path('password_reset/done/', PasswordResetDoneView.as_view(), name='password_reset_done'),
     path('reset/<uidb64>/<token>/', PasswordResetConfirmView.as_view(), name='password_reset_confirm'),

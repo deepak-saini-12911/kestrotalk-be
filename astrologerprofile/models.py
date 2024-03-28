@@ -8,6 +8,8 @@ class Category(BaseModel):
     def __str__(self):
         return self.category_name
 
+
+
 class AstrologerProfile(BaseModel):
     user = models.ForeignKey(User,models.CASCADE)
     is_verified = models.BooleanField(default=False)
@@ -29,6 +31,22 @@ class AstrologerProfile(BaseModel):
     address = models.CharField(max_length=100,null=True,blank=True)
     certificate_of_astrology = models.FileField(null=True,blank=True)
     category_names = models.ManyToManyField(Category,null=True,blank=True)
+    gender = models.CharField(max_length=100,null=True,blank=True)
+
+
+class TopAstrologer(BaseModel):
+    user = models.ForeignKey(User,models.CASCADE,null=True,blank=True)
+    astrologer = models.ForeignKey(AstrologerProfile,models.CASCADE,null=True,blank=True)
+    celebrity = models.BooleanField(default=False)
+    top_choice = models.BooleanField(default=False)
+    rising_star = models.BooleanField(default=False)
+    from_date = models.DateField(null=True,blank=True)
+    to_date = models.DateField(null=True,blank=True)
+    price_celebrity = models.IntegerField(null=True,blank=True)
+    price_top_choice = models.IntegerField(null=True,blank=True)
+    price_rising_star = models.IntegerField(null=True,blank=True)
+    payment_done = models.BooleanField(default=False)
+   
 
 class Reviews(BaseModel):
     astrologer_reviews = models.ForeignKey(AstrologerProfile,models.CASCADE,blank=True,null=True)

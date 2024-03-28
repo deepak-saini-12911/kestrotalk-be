@@ -1,4 +1,4 @@
-from .serializer import UserSerializers,UserLoginSerializer,PasswordResetSerializer
+from .serializer import UserSerializers,PasswordResetSerializer,OTPVerificationSerializers
 from rest_framework.response import Response
 from .models import User # import models
 from rest_framework.permissions import AllowAny,IsAuthenticated
@@ -6,34 +6,142 @@ from rest_framework import status
 from rest_framework import generics, status
 from rest_framework.response import Response
 from rest_framework_simplejwt.tokens import RefreshToken
-from .models import User
+from .models import User,OneTimePassword
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.views import APIView
 from rest_framework.generics import RetrieveUpdateAPIView
 from django.contrib.auth.forms import PasswordResetForm
+from django.utils.crypto import get_random_string
+from datetime import datetime, timedelta
 
 # register the user
+# class Register(generics.GenericAPIView):
+#     permission_classes = [AllowAny]
+#     serializer_class = UserSerializers
+#     # renderer_classes = (UserRenderer,)
+#     def post(self, request):
+#         user = request.data
+#         serializer = self.serializer_class(data=user)
+#         serializer.is_valid(raise_exception=True)
+#         serializer.save()
+#         user_data = serializer.data
+#         return Response(user_data, status=status.HTTP_201_CREATED)
+    
+
+
 class Register(generics.GenericAPIView):
     permission_classes = [AllowAny]
     serializer_class = UserSerializers
-    # renderer_classes = (UserRenderer,)
-    def post(self, request):
-        user = request.data
-        serializer = self.serializer_class(data=user)
-        serializer.is_valid(raise_exception=True)
-        serializer.save()
-        user_data = serializer.data
-        return Response(user_data, status=status.HTTP_201_CREATED)
-    
-# login apis
-class Login(generics.GenericAPIView):
-    permission_classes = [AllowAny]
-    serializer_class = UserLoginSerializer
+
+    def generate_otp(self):
+        return get_random_string(6, '0123456789')
 
     def post(self, request):
-        serializer = self.serializer_class(data=request.data)
+        user_data = request.data
+        serializer = self.serializer_class(data=user_data)
         serializer.is_valid(raise_exception=True)
-        return Response(serializer.data, status=status.HTTP_200_OK)
+
+        # Generate OTP
+        otp = self.generate_otp()
+
+        # Save OTP and its creation time in user instance
+        user = serializer.save()
+        OneTimePassword.objects.create(user=user, otp=otp)
+        return Response({'phone_no': user.phone_no, 'message': 'OTP sent successfully and User is registerd'}, status=status.HTTP_201_CREATED)
+    
+
+# otp verfication
+    
+class OTPVerificationView(APIView):
+    permission_classes = [AllowAny]
+
+    def post(self, request):
+        serializer = OTPVerificationSerializers(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        phone_no = serializer.validated_data.get('phone_no')
+        otp = serializer.validated_data.get('otp')
+
+        # Retrieve the user and OTP instance
+        user = User.objects.filter(phone_no=phone_no).first()
+        otp_instance = OneTimePassword.objects.filter(user=user).order_by('-created_at').first()
+
+        if not user or not otp_instance:
+            return Response({'detail': 'Invalid phone number'}, status=status.HTTP_400_BAD_REQUEST)
+
+        # Check if the OTP is expired
+        if otp_instance.is_expired:
+            return Response({'detail': 'OTP has expired'}, status=status.HTTP_400_BAD_REQUEST)
+
+        # Verify the OTP
+        if otp == otp_instance.otp:
+            # Mark OTP as expired
+            otp_instance.expired = False
+            otp_instance.save()
+
+            # Generate tokens
+            refresh = RefreshToken.for_user(user)
+            user_type = "user"
+            if user.admin:
+                user_type = "admin"
+            elif user.astrologer:
+                user_type = "astrologer"
+           
+            return Response({
+                'refresh': str(refresh),
+                'access': str(refresh.access_token),
+                'user_type': user_type
+            }, status=status.HTTP_200_OK)
+
+        return Response({'detail': 'Invalid OTP'}, status=status.HTTP_400_BAD_REQUEST)
+    
+
+# resend OTP verification code
+class ResendOTPAPIview(APIView):
+    permission_classes = [AllowAny]
+
+    def generate_otp(self):
+        return get_random_string(6, '0123456789')
+
+    def post(self, request):
+        phone_no = request.data.get('phone_no')
+        
+        # Check if the phone number exists in the database
+        user = User.objects.filter(phone_no=phone_no).first()
+        if not user:
+            return Response({'detail': 'User with this phone number does not exist'}, status=status.HTTP_400_BAD_REQUEST)
+
+        # Generate a new OTP
+        new_otp = self.generate_otp()
+        OneTimePassword.objects.create(user=user, otp=new_otp)
+
+        # Send the OTP to the user's phone number (implement this part)
+
+        return Response({'detail': 'New OTP sent successfully'}, status=status.HTTP_200_OK)
+
+class Login(generics.GenericAPIView):
+    permission_classes = [AllowAny]
+    # serializer_class = UserLoginSerializer
+    def generate_otp(self):
+        return get_random_string(6, '0123456789')
+
+    def post(self, request):
+        phone_no = request.data.get('phone_no')
+        
+        # Check if the phone number exists in the database
+        user_exists = User.objects.filter(phone_no=phone_no).exists()
+        
+        if user_exists:
+            otp = self.generate_otp()
+            # Save OTP and its creation time in user instance
+            user = User.objects.get(phone_no=phone_no)
+            OneTimePassword.objects.create(user=user, otp=otp)
+            return Response({'phone_no': phone_no, 'message': 'OTP sent successfully and User exists'}, status=status.HTTP_201_CREATED)
+        else:
+            return Response({'detail': 'User with this phone number does not exist'}, status=status.HTTP_404_NOT_FOUND)
+        
+        
+
+    
     
 
 class userData(APIView):

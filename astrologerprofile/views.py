@@ -1,6 +1,6 @@
 from django.shortcuts import render
-from .models import AstrologerProfile,Reviews,FollowAstrologer,Category
-from .serializer import AstrologerProfileSerializers,ReviewsSerializers,FollowAstrologerSerializers,CategorySerializer
+from .models import *
+from .serializer import *
 from rest_framework.permissions import IsAuthenticated
 from django.http.response import Http404
 from rest_framework.response import Response
@@ -23,7 +23,7 @@ class AstrologerProfileApiview(APIView):
                 return Response(serializer.data)
 
             else:
-                data = AstrologerProfile.objects.all().order_by("-created_at")
+                data = AstrologerProfile.objects.filter(is_verified=True).order_by("-created_at")
                 serializer = AstrologerProfileSerializers(data, many=True)
                 response_data = {
                     'message': 'Astrologer Profile get Successfully',
@@ -273,4 +273,69 @@ class CategoryProfileApiview(APIView):
 
         return Response({
             'message': 'category Deleted Successfully'
+        })
+    
+
+class TopAstrologerApiview(APIView):
+    permission_classes = [IsAuthenticated]
+    def get_object(self, pk):
+        try:
+            return TopAstrologer.objects.get(pk=pk)
+        except TopAstrologer.DoesNotExist:
+            raise Http404
+        
+    def get(self, request, pk=None, format=None):
+            if pk:
+                data = self.get_object(pk)
+                serializer = TopAstrologerSerializer(data)
+                return Response(serializer.data)
+
+            else:
+                data = TopAstrologer.objects.all().order_by("-created_at")
+                serializer = AstrologerProfileSerializers(data, many=True)
+                response_data = {
+                    'message': 'top Astrologer Get Successfully',
+                    'data': serializer.data
+                }
+
+                return Response(response_data)
+    def post(self, request, format=None):
+            current_user = request.user
+            mutable_data = request.data.copy()
+            mutable_data['user'] = current_user.id 
+            
+            serializer = TopAstrologerSerializer(data=mutable_data)
+
+            # Check if the data passed is valid
+            serializer.is_valid(raise_exception=True)
+            serializer.save()
+            # Return Response to User
+
+            response = Response()
+
+            response.data = {
+                'message': 'Top Astrologer Created Successfully',
+                'data': serializer.data
+            }
+            return response
+    
+    def patch(self, request, pk=None, format=None):
+       
+        AstrologerProfile_to_update = TopAstrologer.objects.get(pk=pk)
+        serializer = TopAstrologerSerializer(AstrologerProfile_to_update, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        response_data = {
+            'message': 'Top Astrologer updated Successfully',
+            'data': serializer.data
+        }
+        return Response(response_data, status=status.HTTP_200_OK)
+
+        
+    def delete(self, request, pk, format=None):
+        astrologer_to_delete =  TopAstrologer.objects.get(pk=pk)
+        astrologer_to_delete.delete()
+
+        return Response({
+            'message': 'TOp Astrologer  Deleted Successfully'
         })

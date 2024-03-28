@@ -1,5 +1,6 @@
 from django.urls import path,include
-from .views import AstrologerProfileApiview,ReviewsApiview,FollowAstrologerApiview,CategoryProfileApiview
+from .views import *
+from .filters_views import *
 
 urlpatterns = [
      path('astrologer-profile/', AstrologerProfileApiview.as_view(),name="AstrologerProfileApiview"),
@@ -13,6 +14,12 @@ urlpatterns = [
 
      path('category/', CategoryProfileApiview.as_view(),name="CategoryProfileApiview"),
      path('category/<int:pk>/', CategoryProfileApiview.as_view(),name="CategoryProfileApiview"),
+
+     path('filter-astrologer/', AstrologerProfileFilterGenric.as_view(),name="AstrologerProfileFilterGenric"),
+     path('fiter-astrologer/<int:pk>/', AstrologerProfileFilterGenric.as_view(),name="AstrologerProfileFilterGenric"),
+
+     path('top-astrologer/', TopAstrologerApiview.as_view(),name="TopAstrologerApiview"),
+     path('top-astrologer/<int:pk>/', TopAstrologerApiview.as_view(),name="TopAstrologerApiview"),
 
     
 ]
