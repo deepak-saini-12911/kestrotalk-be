@@ -17,3 +17,5 @@ class JoinPooja(BaseModel):
     user_name = models.ForeignKey(User,models.CASCADE,null=True,blank=True)
     payment_done = models.BooleanField(default=False)
     book_pooja = models.ForeignKey(BookPooja,models.CASCADE,null=True,blank=True)
+
+

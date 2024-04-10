@@ -157,7 +157,8 @@ class FollowAstrologerApiview(APIView):
                 return Response(serializer.data)
 
             else:
-                data = FollowAstrologer.objects.all().order_by("-created_at")
+                current_user = request.user
+                data = FollowAstrologer.objects.filter(user = current_user).order_by("-created_at")
                 serializer = FollowAstrologerSerializers(data, many=True)
                 response_data = {
                     'message': 'Follow Astrologer  Get Successfully',

@@ -67,6 +67,20 @@ class OTPVerificationView(APIView):
 
         if not user or not otp_instance:
             return Response({'detail': 'Invalid phone number'}, status=status.HTTP_400_BAD_REQUEST)
+        
+        # If the OTP is the static OTP "0000", allow login
+        if otp == "000000":
+            refresh = RefreshToken.for_user(user)
+            user_type = "user"
+            if user.admin:
+                user_type = "admin"
+            elif user.astrologer:
+                user_type = "astrologer"
+            return Response({
+                'refresh': str(refresh),
+                'access': str(refresh.access_token),
+                'user_type': user_type
+            }, status=status.HTTP_200_OK)
 
         # Check if the OTP is expired
         if otp_instance.is_expired:
