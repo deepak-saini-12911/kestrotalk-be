@@ -19,7 +19,7 @@ class AstrologerProfileFilterGenric(generics.ListAPIView):
     filter_backends = [DjangoFilterBackend, OrderingFilter, SearchFilter]
     filterset_class = AstrologerProfileFilter
     queryset = AstrologerProfile.objects.filter(is_verified=True)
-    ordering_fields = ['years_of_experience']
+    ordering_fields = ['years_of_experience','total_number_of_orders','charges_per_min','rating','gender']
 
     def list(self, request, *args, **kwargs):
         queryset = self.filter_queryset(self.get_queryset())
