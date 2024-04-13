@@ -14,21 +14,8 @@ from django.contrib.auth.forms import PasswordResetForm
 from django.utils.crypto import get_random_string
 from datetime import datetime, timedelta
 
-# register the user
-# class Register(generics.GenericAPIView):
-#     permission_classes = [AllowAny]
-#     serializer_class = UserSerializers
-#     # renderer_classes = (UserRenderer,)
-#     def post(self, request):
-#         user = request.data
-#         serializer = self.serializer_class(data=user)
-#         serializer.is_valid(raise_exception=True)
-#         serializer.save()
-#         user_data = serializer.data
-#         return Response(user_data, status=status.HTTP_201_CREATED)
+
     
-
-
 class Register(generics.GenericAPIView):
     permission_classes = [AllowAny]
     serializer_class = UserSerializers
@@ -38,17 +25,34 @@ class Register(generics.GenericAPIView):
 
     def post(self, request):
         user_data = request.data
-        serializer = self.serializer_class(data=user_data)
-        serializer.is_valid(raise_exception=True)
+        phone_no = user_data.get('phone_no')
 
-        # Generate OTP
+        # Check if user with provided phone number already exists
+        try:
+            user = User.objects.get(phone_no=phone_no)
+            already_exists = True
+        except User.DoesNotExist:
+            # If user does not exist, create a new user
+            serializer = self.serializer_class(data=user_data)
+            serializer.is_valid(raise_exception=True)
+            user = serializer.save()
+            already_exists = False
+
+        # Generate and save OTP
         otp = self.generate_otp()
-
-        # Save OTP and its creation time in user instance
-        user = serializer.save()
         OneTimePassword.objects.create(user=user, otp=otp)
-        return Response({'phone_no': user.phone_no, 'message': 'OTP sent successfully and User is registerd'}, status=status.HTTP_201_CREATED)
-    
+
+        # Determine user type (existing or new)
+      #  user_type = 'existing' if already_exists else 'new'
+
+        # Return response with phone number, message, already_exits flag, and user type
+        response_data = {
+            'phone_no': phone_no,
+            'message': 'OTP sent successfully and User is registered',
+            'already_exists': already_exists,
+           # 'user_type': user_type
+        }
+        return Response(response_data, status=status.HTTP_201_CREATED)
 
 # otp verfication
     
@@ -132,26 +136,26 @@ class ResendOTPAPIview(APIView):
 
         return Response({'detail': 'New OTP sent successfully'}, status=status.HTTP_200_OK)
 
-class Login(generics.GenericAPIView):
-    permission_classes = [AllowAny]
-    # serializer_class = UserLoginSerializer
-    def generate_otp(self):
-        return get_random_string(6, '0123456789')
+# class Login(generics.GenericAPIView):
+#     permission_classes = [AllowAny]
+#     # serializer_class = UserLoginSerializer
+#     def generate_otp(self):
+#         return get_random_string(6, '0123456789')
 
-    def post(self, request):
-        phone_no = request.data.get('phone_no')
+#     def post(self, request):
+#         phone_no = request.data.get('phone_no')
         
-        # Check if the phone number exists in the database
-        user_exists = User.objects.filter(phone_no=phone_no).exists()
+#         # Check if the phone number exists in the database
+#         user_exists = User.objects.filter(phone_no=phone_no).exists()
         
-        if user_exists:
-            otp = self.generate_otp()
-            # Save OTP and its creation time in user instance
-            user = User.objects.get(phone_no=phone_no)
-            OneTimePassword.objects.create(user=user, otp=otp)
-            return Response({'phone_no': phone_no, 'message': 'OTP sent successfully and User exists'}, status=status.HTTP_201_CREATED)
-        else:
-            return Response({'detail': 'User with this phone number does not exist'}, status=status.HTTP_404_NOT_FOUND)
+#         if user_exists:
+#             otp = self.generate_otp()
+#             # Save OTP and its creation time in user instance
+#             user = User.objects.get(phone_no=phone_no)
+#             OneTimePassword.objects.create(user=user, otp=otp)
+#             return Response({'phone_no': phone_no, 'message': 'OTP sent successfully and User exists'}, status=status.HTTP_201_CREATED)
+#         else:
+#             return Response({'detail': 'User with this phone number does not exist'}, status=status.HTTP_404_NOT_FOUND)
         
         
 

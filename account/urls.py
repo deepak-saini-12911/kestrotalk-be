@@ -1,10 +1,10 @@
 from django.urls import path,include
-from .views import Register,Login,userData,update_profile,PasswordResetAPIView,OTPVerificationView,ResendOTPAPIview
+from .views import Register,userData,update_profile,PasswordResetAPIView,OTPVerificationView,ResendOTPAPIview
 from django.contrib.auth.views import PasswordResetView, PasswordResetDoneView, PasswordResetConfirmView, PasswordResetCompleteView
 
 urlpatterns = [
      path('register/', Register.as_view(),name="register"),
-     path('login/', Login.as_view(),name="login"),
+     #path('login/', Login.as_view(),name="login"),
      path('profile/',userData.as_view(),name="profile"),
      path('update-profile/',update_profile.as_view(),name="update_profile"),
      path('verify-otp/', OTPVerificationView.as_view(), name='OTPVerificationView'),

@@ -11,6 +11,12 @@ class AstrologerProfileFilter(django_filters.FilterSet):
     top_choice = django_filters.BooleanFilter(field_name='top_astrologer__top_choice',lookup_expr='exact')
     rising_star = django_filters.BooleanFilter(field_name='top_astrologer__rising_star',lookup_expr='exact')
 
+    ordering = django_filters.OrderingFilter(
+        fields=(
+            ('years_of_experience', 'years_of_experience'),
+        )
+    )
+
     class Meta:
         model = AstrologerProfile
         fields = ['category_name','language', 'specialization','country','celebrity','top_choice','rising_star']
