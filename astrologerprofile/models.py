@@ -20,6 +20,7 @@ class AstrologerProfile(BaseModel):
     profile_picture4 = models.ImageField(blank=True,null=True)
     years_of_experience = models.IntegerField(null=True,blank=True)
     charges_per_min = models.IntegerField(null=True,blank=True)
+    #offer_charges_per_min = models.IntegerField(null=True,blank=True)
     language = models.CharField(max_length=100,blank=True)
     specialization = models.CharField(max_length=100,blank=True)
     total_number_of_orders = models.IntegerField(null=True,blank=True)
