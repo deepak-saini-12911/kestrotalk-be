@@ -5,8 +5,8 @@ from userprofile.models import UserProfile
 
 class Category(BaseModel):
     category_name = models.CharField(max_length=100,null=True,blank=True)
-    def __str__(self):
-        return self.category_name
+    # def __str__(self):
+    #     return self.category_name
 
 
 
