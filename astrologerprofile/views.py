@@ -141,6 +141,24 @@ class ReviewsApiview(APIView):
             'message': 'Reviews Deleted Successfully'
         })
     
+class ReviewsAstrologerApiview(APIView):
+    permission_classes = [IsAuthenticated]
+    def get(self, request, format=None):
+        astrologer_id = request.query_params.get('astrologer_id')
+        if astrologer_id:
+            try:
+                reviews = Reviews.objects.filter(astrologer_reviews_id=astrologer_id).order_by("-created_at")
+                serializer = ReviewsSerializers(reviews, many=True)
+                response_data = {
+                    'message': f'Reviews for Astrologer ID {astrologer_id} fetched successfully',
+                    'data': serializer.data
+                }
+                return Response(response_data)
+            except Reviews.DoesNotExist:
+                return Response({'detail': f'Reviews not found for Astrologer ID {astrologer_id}'}, status=status.HTTP_404_NOT_FOUND)
+
+        else:
+            return Response({'detail': 'Astrologer ID not provided'}, status=status.HTTP_400_BAD_REQUEST)
 
 class FollowAstrologerApiview(APIView):
     permission_classes = [IsAuthenticated]
