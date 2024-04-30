@@ -8,7 +8,7 @@ from rest_framework_simplejwt.tokens import RefreshToken
 class UserSerializers(serializers.ModelSerializer):
     class Meta:
         model = models.User
-        fields = ['id', 'first_name','last_name','phone_no','subscription_based_user','user','admin','astrologer']
+        fields = ['id', 'first_name','last_name','phone_no','subscription_based_user','user','admin','astrologer','gender']
         
 
 class OTPVerificationSerializers(serializers.Serializer):
