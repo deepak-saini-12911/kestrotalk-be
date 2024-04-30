@@ -10,10 +10,11 @@ from django.utils import timezone
 AUTH_PROVIDERS = {'google': 'google','phone_no':'phone_no'}
 class User(AbstractUser):
     username = None
-    phone_no = models.CharField(blank=True,unique=True,max_length=12)
+    phone_no = models.CharField(blank=True,unique=True,max_length=15)
     subscription_based_user = models.BooleanField(default=False)
     user = models.BooleanField(default=False)
     admin = models.BooleanField(default=False)
+    gender = models.CharField(max_length=100,null=True,blank=True)
     astrologer = models.BooleanField(default=False)
     auth_provider = models.CharField(max_length=255, blank=False, null=False, default=AUTH_PROVIDERS.get('phone_no'))
     USERNAME_FIELD = 'phone_no'

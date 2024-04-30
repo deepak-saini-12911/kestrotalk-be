@@ -12,7 +12,7 @@ class UserSerializers(serializers.ModelSerializer):
         
 
 class OTPVerificationSerializers(serializers.Serializer):
-    phone_no = serializers.CharField(max_length=12)
+    phone_no = serializers.CharField(max_length=15)
     otp = serializers.CharField(max_length=6)
     
 
