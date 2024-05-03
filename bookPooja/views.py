@@ -19,8 +19,8 @@ class BookPoojaAPIview(APIView):
         
     def get(self, request, pk=None, format=None):
             if pk:
-                data = BookPooja.objects.all().order_by('-created_at')
-                serializer = BookPoojaSerializers(data)
+                pooja_instance = self.get_object(pk)
+                serializer = BookPoojaSerializers(pooja_instance)
                 return Response(serializer.data)
 
             else:
@@ -87,8 +87,8 @@ class JoinPoojaAPIview(APIView):
         
     def get(self, request, pk=None, format=None):
             if pk:
-                data = JoinPooja.objects.all().order_by('-created_at')
-                serializer = JoinPoojaSerializers(data)
+                pooja_instance = self.get_object(pk)
+                serializer = JoinPoojaSerializers(pooja_instance)
                 return Response(serializer.data)
 
             else:

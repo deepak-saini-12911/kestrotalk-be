@@ -18,8 +18,8 @@ class BlogAPIview(APIView):
         
     def get(self, request, pk=None, format=None):
             if pk:
-                data = Blogs.objects.all().order_by('-created_at')
-                serializer = BlogSerializers(data)
+                blog_instance = self.get_object(pk)
+                serializer = BlogSerializers(blog_instance)
                 return Response(serializer.data)
 
             else:
@@ -86,8 +86,8 @@ class LatestBlogAPIview(APIView):
         
     def get(self, request, pk=None, format=None):
             if pk:
-                data = Blogs.objects.all().order_by('-created_at')
-                serializer = BlogSerializers(data)
+                blog_instance = self.get_object(pk)
+                serializer = BlogSerializers(blog_instance)
                 return Response(serializer.data)
 
             else:
