@@ -2,7 +2,7 @@ from django.shortcuts import render
 from .models import *
 from .serializer import *
 from rest_framework.views import APIView
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import AllowAny
 from django.http.response import Http404
 from rest_framework.response import Response
 from rest_framework import status
@@ -10,7 +10,7 @@ from rest_framework import status
 
 
 class BookPoojaAPIview(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [AllowAny]
     def get_object(self, pk):
         try:
             return BookPooja.objects.get(pk=pk)
@@ -78,7 +78,7 @@ class BookPoojaAPIview(APIView):
     
 
 class JoinPoojaAPIview(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [AllowAny]
     def get_object(self, pk):
         try:
             return JoinPooja.objects.get(pk=pk)

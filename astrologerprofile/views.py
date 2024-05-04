@@ -1,7 +1,7 @@
 from django.shortcuts import render
 from .models import *
 from .serializer import *
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import AllowAny,AllowAny
 from django.http.response import Http404
 from rest_framework.response import Response
 from rest_framework import status
@@ -9,7 +9,7 @@ from rest_framework.views import APIView
 # Create your views here.
 
 class AstrologerProfileApiview(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [AllowAny]
     def get_object(self, pk):
         try:
             return AstrologerProfile.objects.get(pk=pk)
@@ -76,7 +76,7 @@ class AstrologerProfileApiview(APIView):
 
 
 class ReviewsApiview(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [AllowAny]
     def get_object(self, pk):
         try:
             return Reviews.objects.get(pk=pk)
@@ -142,7 +142,7 @@ class ReviewsApiview(APIView):
         })
     
 class ReviewsAstrologerApiview(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [AllowAny]
     def get(self, request, format=None):
         astrologer_id = request.query_params.get('astrologer_id')
         if astrologer_id:
@@ -161,7 +161,7 @@ class ReviewsAstrologerApiview(APIView):
             return Response({'detail': 'Astrologer ID not provided'}, status=status.HTTP_400_BAD_REQUEST)
 
 class FollowAstrologerApiview(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [AllowAny]
     def get_object(self, pk):
         try:
             return FollowAstrologer.objects.get(pk=pk)
@@ -229,7 +229,7 @@ class FollowAstrologerApiview(APIView):
     
 
 class CategoryProfileApiview(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [AllowAny]
     def get_object(self, pk):
         try:
             return Category.objects.get(pk=pk)
@@ -296,7 +296,7 @@ class CategoryProfileApiview(APIView):
     
 
 class TopAstrologerApiview(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [AllowAny]
     def get_object(self, pk):
         try:
             return TopAstrologer.objects.get(pk=pk)
