@@ -9,7 +9,7 @@ from rest_framework import status
 from .helper import *
 
 # Create your views here.
-def DailyPredictionAPI(APIView):
+class DailyPredictionAPI(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):

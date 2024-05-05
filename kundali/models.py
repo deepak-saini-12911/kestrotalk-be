@@ -1,5 +1,4 @@
 from django.db import models
-from .authentication.models import BaseModel
 
 # Create your models here.
 class ApiTokenTemp(models.Model):
@@ -10,7 +9,7 @@ class ApiTokenTemp(models.Model):
     class Meta:
         db_table = 'api_token_temp'
     
-class DailyPrediction(BaseModel):
+class DailyPrediction(models.Model):
     daily_prediction = models.JSONField(blank=True,null=True)
     created_at = models.DateTimeField(auto_now_add=True)
     
