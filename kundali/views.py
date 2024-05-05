@@ -36,12 +36,12 @@ class DailyPredictionAPI(APIView):
                         if data is None:
                             return Response({"error":"No data found"}, status=status.HTTP_404_NOT_FOUND)
                         try:
-                            serializer = DailyPredictionSerializers(data=data[0])
+                            serializer = DailyPredictionSerializers(data=data)
                             if not serializer.is_valid():
                                 return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
                             
                             serializer.save()
-                        except:
+                        except Exception as e:
                             return Response({"error":"Kundali api error."}, status=status.HTTP_400_BAD_REQUEST)
         else:
             query = DailyPrediction.objects.get(pk=pk)
