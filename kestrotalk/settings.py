@@ -49,8 +49,7 @@ INSTALLED_APPS = [
     'tinymce',
     'blog',
     'bookPooja',
-    'kundli',
-
+    'kundali',
 ]
 
 MIDDLEWARE = [
