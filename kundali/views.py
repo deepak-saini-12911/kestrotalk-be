@@ -10,16 +10,20 @@ from .helper import *
 
 # Create your views here.
 class DailyPredictionAPI(APIView):
-    permission_classes = [AllowAny]
+    permission_classes = [IsAuthenticated]
 
     def get(self, request):
         pk = request.GET.get("pk")
         if pk is None:
-            return Response({"error":"None value have no data"}, status=status.HTTP_404_NOT_FOUND)
-        
+            # return Response({"error":"None value have no data"}, status=status.HTTP_404_NOT_FOUND)
+            query = DailyPrediction.objects.get(pk=pk)
+        else:
+            query = DailyPrediction.objects.all()
         try:
-            daily_prediction = DailyPrediction.objects.get(pk=pk)
-            serializer = DailyPredictionSerializer(daily_prediction)
+            if pk: 
+                serializer = DailyPredictionSerializer(query)
+            else:
+                serializer = DailyPredictionSerializer(query, many=True)
             return Response(serializer.data, status=status.HTTP_200_OK)
 
         except DailyPrediction.DoesNotExist:
