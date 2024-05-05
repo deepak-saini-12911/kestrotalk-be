@@ -1,5 +1,5 @@
 from django.db import models
-
+from account.models import User
 # Create your models here.
 class ApiTokenTemp(models.Model):
     token = models.TextField()
@@ -11,7 +11,7 @@ class ApiTokenTemp(models.Model):
     
 class DailyPrediction(models.Model):
     daily_prediction = models.JSONField(blank=True,null=True)
-    created_at = models.DateTimeField(auto_now_add=True)
+    created_at = models.DateField()
     
 class BirthDetails(models.Model):
     nakshatra = models.JSONField(blank=True, null=True)
@@ -21,4 +21,4 @@ class BirthDetails(models.Model):
     additional_info = models.JSONField(blank=True, null=True)
     created_at = models.DateTimeField(auto_now_add=True)
     coordinates = models.CharField(max_length=255, null=True, blank=True)
-    
+    user = models.ForeignKey(User, on_delete=models.CASCADE, null=True, blank=True)
