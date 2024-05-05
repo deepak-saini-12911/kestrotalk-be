@@ -11,3 +11,8 @@ class ApiTokenTempSerializers(serializers.ModelSerializer):
     class Meta:
         model = ApiTokenTemp
         fields = "__all__"
+
+class BirthDetailsSerializers(serializers.ModelSerializer):
+    class Meta:
+        model = BirthDetails
+        fields = "__all__"

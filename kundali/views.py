@@ -21,7 +21,7 @@ class DailyPredictionAPI(APIView):
             query = DailyPrediction.objects.get(pk=pk)
         try:
             if pk: 
-                serializer = DailyPredictionSerializer(query)
+                serializer = DailyPredictionSerializers(query)
             else:
                 serializer = DailyPredictionSerializer(query, many=True)
             return Response(serializer.data, status=status.HTTP_200_OK)
@@ -42,26 +42,55 @@ class DailyPredictionAPI(APIView):
         serializer.save()
         return Response(serializer.data, status=status.HTTP_201_CREATED)
         
-# class BirthDetails():
-#     permission_classes = [IsAuthenticated]
+class BirthDetailsApi(APIView):
+    permission_classes = [IsAuthenticated]
 
-#     def get_lat_long(city, state, country):
-#         # Concatenate location string
-#         location_str = f"{city}, {state}, {country}"
+    def get_lat_long(self, city, state, country):
+        # Concatenate location string
+        location_str = f"{city}, {state}, {country}"
 
-#         # Define the URL for the Nominatim API
-#         url = f"https://nominatim.openstreetmap.org/search?format=json&q={location_str}"
+        # Define the URL for the Nominatim API
+        url = f"https://nominatim.openstreetmap.org/search?format=json&q={location_str}"
 
-#         # Make a GET request to the API
-#         response = requests.get(url)
-#         data = response.json()
+        # Make a GET request to the API
+        response = requests.get(url)
+        data = response.json()
 
-#         # Extract latitude and longitude from the response
-#         if data:
-#             lat = data[0]['lat']
-#             lon = data[0]['lon']
-#             return lat, lon
-#         else:
-#             return None, None
+        # Extract latitude and longitude from the response
+        if data:
+            lat = data[0]['lat']
+            lon = data[0]['lon']
+            return lat+","+lon
+        else:
+            return ""
     
-#     def
+    def get(self, request):
+        pk = request.GET.get("pk")
+        if pk is None:
+            # return Response({"error":"None value have no data"}, status=status.HTTP_404_NOT_FOUND)
+            query = BirthDetails.objects.all()
+        else:
+            query = BirthDetails.objects.get(pk=pk)
+        try:
+            if pk: 
+                serializer = BirthDetailsSerializers(query)
+            else:
+                serializer = BirthDetailsSerializers(query, many=True)
+            return Response(serializer.data, status=status.HTTP_200_OK)
+
+        except BirthDetails.DoesNotExist:
+            return Response({"error":"No data found"}, status=status.HTTP_404_NOT_FOUND)
+    
+    def post(self, request):
+
+        loc_cor = self.get_lat_long(request.data['city'], request.data['state'], request.data['country'])
+        token = get_auth()
+        data = get_birth_details(token, request.data['ayanamsa'], loc_cor)
+        data = data['data']
+        data["coordinates"] = loc_cor
+        serializer = BirthDetailsSerializers(data=data)
+        if not serializer.is_valid():
+            return Response(serializer.errors, status=status.HTTP_404_NOT_FOUND)
+        
+        serializer.save()
+        return Response(serializer.data, status=status.HTTP_201_CREATED)

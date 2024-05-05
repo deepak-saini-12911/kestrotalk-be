@@ -19,4 +19,6 @@ class BirthDetails(models.Model):
     soorya_rasi = models.JSONField(blank=True, null=True)
     zodiac = models.JSONField(blank=True, null=True)
     additional_info = models.JSONField(blank=True, null=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    coordinates = models.CharField(max_length=255, null=True, blank=True)
     
