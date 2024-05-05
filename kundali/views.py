@@ -43,7 +43,7 @@ class DailyPredictionAPI(APIView):
         return Response(serializer.data, status=status.HTTP_201_CREATED)
         
 class BirthDetailsApi(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [AllowAny]
 
     def get_lat_long(self, city, state, country):
         # Concatenate location string
@@ -51,9 +51,10 @@ class BirthDetailsApi(APIView):
 
         # Define the URL for the Nominatim API
         url = f"https://nominatim.openstreetmap.org/search?format=json&q={location_str}"
+        headers = {"User-Agent": "MyGeolocationApp/1.0"}
 
         # Make a GET request to the API
-        response = requests.get(url)
+        response = requests.get(url, headers=headers)
         data = response.json()
 
         # Extract latitude and longitude from the response
@@ -85,7 +86,7 @@ class BirthDetailsApi(APIView):
 
         loc_cor = self.get_lat_long(request.data['city'], request.data['state'], request.data['country'])
         token = get_auth()
-        data = get_birth_details(token, request.data['ayanamsa'], loc_cor)
+        data = get_birth_details(token, request.data['ayanamsa'], loc_cor, request.data['birthdatetime'], request.data['timezone'])
         data = data['data']
         data["coordinates"] = loc_cor
         serializer = BirthDetailsSerializers(data=data)

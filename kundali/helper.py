@@ -60,18 +60,13 @@ def get_daily_prediction(token, sign):
         return response.json()['errors']
 
 
-def get_birth_details(token, ayanamsa, coordinates):
-        # Get current datetime
-    current_datetime = datetime.now()
+def get_birth_details(token, ayanamsa, coordinates, brithtime, timezone):
 
-    # Format the datetime without timezone offset
-    formatted_datetime = current_datetime.strftime('%Y-%m-%dT%H:%M:%S')
     # Get the timezone offset
-    offset = current_datetime.astimezone().strftime('%z')
-    offset_without_colon = "%2B"+offset[1:3] + offset[3:]
+    offset_without_colon = "%2B"+timezone[1:3] + timezone[3:]
 
     # Add the timezone offset to the formatted datetime
-    formatted_datetime_with_offset = formatted_datetime + offset_without_colon
+    formatted_datetime_with_offset = brithtime + offset_without_colon
 
     url = f"https://api.prokerala.com/v2/astrology/birth-details?ayanamsa={ayanamsa}&coordinates={coordinates}&datetime={formatted_datetime_with_offset}&la=en"
 
