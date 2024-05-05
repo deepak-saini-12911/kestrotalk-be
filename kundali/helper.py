@@ -16,7 +16,7 @@ def get_auth():
     if time_difference > timedelta(hours=1):
         url = "https://api.prokerala.com/token"
 
-        payload = 'grant_type=client_credentials&client_id=6265a699-dd85-4980-8e0a-036c8d7ad88e&client_secret=dQiPvJfH7lrIJ8I74gC0dcvmeINmWbZ29eCQFfyZ'
+        payload = 'grant_type=client_credentials&client_id=485af930-19ba-4d3e-8e51-abf9ada319a8&client_secret=2p1uG2L8rbnOQU63mea8NJr9X6nRQdZEmadQ8Dth'
         headers = {
         'Content-Type': 'application/x-www-form-urlencoded'
         }
