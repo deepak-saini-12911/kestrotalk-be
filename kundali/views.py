@@ -117,7 +117,7 @@ class BirthDetailsApi(APIView):
 
         loc_cor = self.get_lat_long(request.data['city'], request.data['state'], request.data['country'])
         token = get_auth()
-        data = get_birth_details(token, request.data['ayanamsa'], loc_cor, request.data['birthdatetime'], request.data['timezone'])
+        data = get_birth_details(token, request.data['ayanamsa'], loc_cor, request.data['birthdatetime'], "+05:30")
         data = data['data']
         data["coordinates"] = loc_cor
         data['user'] = request.user.id
