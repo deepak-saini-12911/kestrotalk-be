@@ -23,7 +23,7 @@ class DailyPredictionAPI(APIView):
             if pk: 
                 serializer = DailyPredictionSerializers(query)
             else:
-                serializer = DailyPredictionSerializer(query, many=True)
+                serializer = DailyPredictionSerializers(query, many=True)
             return Response(serializer.data, status=status.HTTP_200_OK)
 
         except DailyPrediction.DoesNotExist:
