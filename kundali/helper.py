@@ -5,6 +5,7 @@ from .serializer import ApiTokenTempSerializers
 import pytz
 
 def get_auth():
+    print("here")
     data = ApiTokenTemp.objects.all().last()
     if data:
         data_updated_at = data.updated_at.replace(tzinfo=pytz.UTC)
@@ -34,9 +35,14 @@ def get_auth():
         token = data.token
     return token
 
-def get_daily_prediction(token, sign):
+def get_daily_prediction(token, sign, day):
     # Get current datetime
-    current_datetime = datetime.now()
+    if day.lower()=='today':
+        current_datetime = datetime.now()
+    elif day.lower()=='yesterday':
+        current_datetime = datetime.now() - timedelta(days=1)
+    elif day.lower()=="tomorrow":
+        current_datetime = datetime.now() + timedelta(days=1)
 
     # Format the datetime without timezone offset
     formatted_datetime = current_datetime.strftime('%Y-%m-%dT%H:%M:%S')
