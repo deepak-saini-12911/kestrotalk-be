@@ -49,6 +49,7 @@ INSTALLED_APPS = [
     'tinymce',
     'blog',
     'bookPooja',
+    'kundli',
 
 ]
 
@@ -214,3 +215,6 @@ MEDIA_URL = '/media/'
 SWAGGER_SETTINGS = {
     'DEFAULT_INFO': 'kestrotalk.api.urls.api_info',
 }
+
+client_id="6265a699-dd85-4980-8e0a-036c8d7ad88e"
+client_secret="dQiPvJfH7lrIJ8I74gC0dcvmeINmWbZ29eCQFfyZ"
