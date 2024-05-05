@@ -16,9 +16,9 @@ class DailyPredictionAPI(APIView):
         pk = request.GET.get("pk")
         if pk is None:
             # return Response({"error":"None value have no data"}, status=status.HTTP_404_NOT_FOUND)
-            query = DailyPrediction.objects.get(pk=pk)
-        else:
             query = DailyPrediction.objects.all()
+        else:
+            query = DailyPrediction.objects.get(pk=pk)
         try:
             if pk: 
                 serializer = DailyPredictionSerializer(query)
@@ -42,4 +42,26 @@ class DailyPredictionAPI(APIView):
         serializer.save()
         return Response(serializer.data, status=status.HTTP_201_CREATED)
         
-# class 
+# class BirthDetails():
+#     permission_classes = [IsAuthenticated]
+
+#     def get_lat_long(city, state, country):
+#         # Concatenate location string
+#         location_str = f"{city}, {state}, {country}"
+
+#         # Define the URL for the Nominatim API
+#         url = f"https://nominatim.openstreetmap.org/search?format=json&q={location_str}"
+
+#         # Make a GET request to the API
+#         response = requests.get(url)
+#         data = response.json()
+
+#         # Extract latitude and longitude from the response
+#         if data:
+#             lat = data[0]['lat']
+#             lon = data[0]['lon']
+#             return lat, lon
+#         else:
+#             return None, None
+    
+#     def
