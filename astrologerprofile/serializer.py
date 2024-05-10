@@ -21,12 +21,13 @@ class ReviewsSerializers(serializers.ModelSerializer):
         fields = '__all__'
     def to_representation(self, instance):
         response = super().to_representation(instance)
-        response['user'] = self.get_user_name(instance)
+        response['user_profile'] = self.get_user_name(instance)
         return response
     def get_user_name(self, instance):
-        user = instance.user
-        if user:
-            return f"{user.first_name} {user.last_name}"
+        user_profile = instance.user_profile
+        if user_profile:
+            user = user_profile.user  # Accessing the related User object
+            return f"{user.first_name} {user.last_name}" if user.first_name and user.last_name else user.username
         return None
     
 
