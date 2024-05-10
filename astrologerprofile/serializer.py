@@ -1,7 +1,8 @@
 from rest_framework import serializers
 from .models import *
 from django.core.exceptions import ObjectDoesNotExist
-
+from django.contrib.sites.shortcuts import get_current_site
+from django.urls import reverse
 # register serializers
 
 class CategorySerializer(serializers.ModelSerializer):
@@ -16,6 +17,7 @@ class FollowAstrologerSerializers(serializers.ModelSerializer):
         fields = '__all__'
     
 class ReviewsSerializers(serializers.ModelSerializer):
+    profile_picture = serializers.SerializerMethodField()
     class Meta:
         model = Reviews
         fields = '__all__'
@@ -28,6 +30,18 @@ class ReviewsSerializers(serializers.ModelSerializer):
         if user_profile:
             user = user_profile.user  # Accessing the related User object
             return f"{user.first_name} {user.last_name}" if user.first_name and user.last_name else user.username
+        
+        return None
+    def get_profile_picture(self, instance):
+        user_profile = instance.user_profile
+        if user_profile and user_profile.profile_picture:
+            request = self.context.get('request')
+            if request:
+                # Get the absolute URL using the request object
+                return request.build_absolute_uri(user_profile.profile_picture.url)
+            else:
+                # If request is not available, return only the relative URL
+                return user_profile.profile_picture.url
         return None
     
 
