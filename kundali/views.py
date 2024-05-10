@@ -9,7 +9,7 @@ from rest_framework import status
 from .helper import *
 from datetime import datetime, timedelta
 from django.utils import timezone
-
+import time
 # Create your views here.
 class DailyPredictionAPI(APIView):
     permission_classes = [AllowAny]
@@ -30,11 +30,13 @@ class DailyPredictionAPI(APIView):
                 sign_data = DailyPrediction.objects.filter(created_at=dte).count()
                 if not sign_data:
                     for i in ['aries', 'leo', 'sagittarius', 'taurus', 'virgo', 'capricorn', 'gemini','libra','aquarius','cancer','scorpio','pisces']:
-                        data_list = get_daily_prediction(token, i, day)
-                        if data_list is None:
-                            return Response({"error":"No data found"}, status=status.HTTP_404_NOT_FOUND)
-                        for data in data_list:
+                        data = get_daily_prediction(token, i, day)
+                        time.sleep(10)
+                        try:
                             data["created_at"] = dte
+                            # data = {"daily_prediction": {"sign_id": 0,"sign_name": i,"date": "2024-05-05","prediction": "You are up for a challenge today! There is no time to procrastinate. Use your intelligence and ace the task entrusted to you."},"created_at":dte},
+                            if data is None:
+                                return Response({"error":"No data found"}, status=status.HTTP_404_NOT_FOUND)
                             try:
                                 serializer = DailyPredictionSerializers(data=data)
                                 if not serializer.is_valid():
@@ -43,6 +45,9 @@ class DailyPredictionAPI(APIView):
                                 serializer.save()
                             except Exception as e:
                                 return Response({"error":"Kundali api error."}, status=status.HTTP_400_BAD_REQUEST)
+                        except:
+                            print(data)
+                            return Response({"error":"Kundali api error."}, status=status.HTTP_400_BAD_REQUEST)
         else:
             query = DailyPrediction.objects.get(pk=pk)
         
