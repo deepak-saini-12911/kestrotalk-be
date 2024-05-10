@@ -12,6 +12,7 @@ class Category(BaseModel):
 
 class AstrologerProfile(BaseModel):
     user = models.ForeignKey(User,models.CASCADE)
+    name = models.CharField(max_length=100,null=True,blank=True)
     is_verified = models.BooleanField(default=False)
     profile_picture = models.ImageField(blank=True,null=True)
     profile_picture1 = models.ImageField(blank=True,null=True)
