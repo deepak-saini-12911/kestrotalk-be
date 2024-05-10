@@ -9,9 +9,8 @@ from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework import generics
 from rest_framework.filters import OrderingFilter, SearchFilter
 from rest_framework import status
+from django.db import models
 
-
-    
 
 class AstrologerProfileFilterGenric(generics.ListAPIView):
     permission_classes = [IsAuthenticated]
@@ -20,6 +19,12 @@ class AstrologerProfileFilterGenric(generics.ListAPIView):
     filterset_class = AstrologerProfileFilter
     queryset = AstrologerProfile.objects.filter(is_verified=True)
     ordering_fields = ['years_of_experience','total_number_of_orders','charges_per_min','rating','gender']
+
+    def get_queryset(self):
+        return AstrologerProfile.objects.filter(
+            models.Q(call=True) | models.Q(chat=True),
+            is_verified=True
+        )
 
     def list(self, request, *args, **kwargs):
         queryset = self.filter_queryset(self.get_queryset())

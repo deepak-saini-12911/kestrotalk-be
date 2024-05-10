@@ -1,5 +1,6 @@
 from rest_framework import serializers
 from .models import *
+from django.core.exceptions import ObjectDoesNotExist
 
 # register serializers
 
@@ -9,9 +10,6 @@ class CategorySerializer(serializers.ModelSerializer):
         fields = "__all__"
 
 
-
-
-    
 class FollowAstrologerSerializers(serializers.ModelSerializer):
     class Meta:
         model = FollowAstrologer
@@ -30,10 +28,10 @@ class TopAstrologerSerializer(serializers.ModelSerializer):
 
 class AstrologerProfileSerializers(serializers.ModelSerializer):
     category_names = serializers.SerializerMethodField()
-    top_astrologers = TopAstrologerSerializer(many=True, read_only=True)
-    celebrity = serializers.BooleanField(source='topastrologer.celebrity')
-    top_choice = serializers.BooleanField(source='topastrologer.top_choice')
-    rising_star = serializers.BooleanField(source='topastrologer.rising_star')
+    celebrity = serializers.SerializerMethodField()
+    top_choice = serializers.SerializerMethodField()
+    rising_star = serializers.SerializerMethodField()
+    
 
     class Meta:
         model = AstrologerProfile
@@ -63,3 +61,25 @@ class AstrologerProfileSerializers(serializers.ModelSerializer):
     def get_category_names(self, instance):
         categories = instance.category_names.all()
         return [category.category_name for category in categories]
+    
+
+    def get_celebrity(self, instance):
+        try:
+            top_astrologer = instance.topastrologer.first()
+            return top_astrologer.celebrity if top_astrologer else False
+        except ObjectDoesNotExist:
+            return False
+
+    def get_top_choice(self, instance):
+        try:
+            top_astrologer = instance.topastrologer.first()
+            return top_astrologer.top_choice if top_astrologer else False
+        except ObjectDoesNotExist:
+            return False
+
+    def get_rising_star(self, instance):
+        try:
+            top_astrologer = instance.topastrologer.first()
+            return top_astrologer.rising_star if top_astrologer else False
+        except ObjectDoesNotExist:
+            return False

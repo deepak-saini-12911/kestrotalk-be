@@ -9,6 +9,10 @@ class AstrologerProfileFilter(django_filters.FilterSet):
     gender = django_filters.CharFilter(field_name='gender',lookup_expr='exact')
     country = django_filters.CharFilter(field_name='country',lookup_expr='exact')
     celebrity = django_filters.BooleanFilter(field_name='top_astrologer__celebrity',lookup_expr='exact')
+    chat = django_filters.BooleanFilter(field_name='chat',lookup_expr='exact')
+    call = django_filters.BooleanFilter(field_name='call',lookup_expr='exact')
+    emergency_call = django_filters.BooleanFilter(field_name='emergency_call',lookup_expr='exact')
+    emergency_chat = django_filters.BooleanFilter(field_name='emergency_chat',lookup_expr='exact')
     top_choice = django_filters.BooleanFilter(field_name='top_astrologer__top_choice',lookup_expr='exact')
     rising_star = django_filters.BooleanFilter(field_name='top_astrologer__rising_star',lookup_expr='exact')
     rating = django_filters.NumberFilter(field_name='astrologer_reviews__rating', lookup_expr='exact')
@@ -26,4 +30,4 @@ class AstrologerProfileFilter(django_filters.FilterSet):
     class Meta:
         model = AstrologerProfile
         fields = ['category_name','language', 'specialization','country','celebrity','top_choice','rising_star',
-                  'gender']
+                  'gender','call','chat','emergency_chat','emergency_call']

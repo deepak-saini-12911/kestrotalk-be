@@ -18,14 +18,17 @@ class AstrologerProfile(BaseModel):
     profile_picture2 = models.ImageField(blank=True,null=True)
     profile_picture3 = models.ImageField(blank=True,null=True)
     profile_picture4 = models.ImageField(blank=True,null=True)
+
     years_of_experience = models.IntegerField(null=True,blank=True)
     charges_per_min = models.IntegerField(null=True,blank=True)
     #offer_charges_per_min = models.IntegerField(null=True,blank=True)
     language = models.CharField(max_length=100,blank=True)
     specialization = models.CharField(max_length=100,blank=True)
     total_number_of_orders = models.IntegerField(null=True,blank=True)
-    total_number_of_min_chat_with_user = models.IntegerField(null=True,blank=True)
-    total_number_of_call_chat_with_user = models.IntegerField(null=True,blank=True)
+
+    total_number_of_min_chat_with_user = models.IntegerField(null=True,blank=True)  #  this will calculate automatically its not going to show user
+    total_number_of_call_chat_with_user = models.IntegerField(null=True,blank=True) #  this will calculate automatically its not going to show user
+
     bio = models.TextField(null=True,blank=True)
     country = models.CharField(max_length=100,null=True,blank=True)
     state = models.CharField(max_length=100,null=True,blank=True)
@@ -33,7 +36,13 @@ class AstrologerProfile(BaseModel):
     certificate_of_astrology = models.FileField(null=True,blank=True)
     category_names = models.ManyToManyField(Category,null=True,blank=True)
     gender = models.CharField(max_length=100,null=True,blank=True)
+    # chat and calls online, offine 
+    call = models.BooleanField(default=False)
+    chat = models.BooleanField(default=False)
+    emergency_call = models.BooleanField(default=False)
+    emergency_chat = models.BooleanField(default=False)
 
+   
 
 class TopAstrologer(BaseModel):
     user = models.ForeignKey(User,models.CASCADE,null=True,blank=True)
