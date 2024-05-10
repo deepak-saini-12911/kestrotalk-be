@@ -6,6 +6,7 @@ from django.http.response import Http404
 from rest_framework.response import Response
 from rest_framework import status
 from rest_framework.views import APIView
+from django.db.models import Avg, Count
 # Create your views here.
 
 class AstrologerProfileApiview(APIView):
@@ -91,10 +92,30 @@ class ReviewsApiview(APIView):
 
             else:
                 data = Reviews.objects.all().order_by("-created_at")
+
+                # Calculate average rating
+                average_rating = data.aggregate(Avg('rating'))['rating__avg']
+
+                # Calculate count of ratings for each star category
+                one_star_count = data.filter(rating=1).count()
+                two_star_count = data.filter(rating=2).count()
+                three_star_count = data.filter(rating=3).count()
+                four_star_count = data.filter(rating=4).count()
+                five_star_count = data.filter(rating=5).count()
+
+                # Serialize the reviews
                 serializer = ReviewsSerializers(data, many=True)
+
+                # Construct the response data
                 response_data = {
-                    'message': 'Reviews  Get Successfully',
-                    'data': serializer.data
+                    'message': 'Reviews Get Successfully',
+                    'data': serializer.data,
+                    'average_rating': average_rating,
+                    'one_star_count': one_star_count,
+                    'two_star_count': two_star_count,
+                    'three_star_count': three_star_count,
+                    'four_star_count': four_star_count,
+                    'five_star_count': five_star_count
                 }
 
                 return Response(response_data)
@@ -146,18 +167,36 @@ class ReviewsAstrologerApiview(APIView):
     def get(self, request, format=None):
         astrologer_id = request.query_params.get('astrologer_id')
         if astrologer_id:
-            try:
-                reviews = Reviews.objects.filter(astrologer_reviews_id=astrologer_id).order_by("-created_at")
-                serializer = ReviewsSerializers(reviews, many=True)
-                response_data = {
-                    'message': f'Reviews for Astrologer ID {astrologer_id} fetched successfully',
-                    'data': serializer.data
-                }
-                return Response(response_data)
-            except Reviews.DoesNotExist:
-                return Response({'detail': f'Reviews not found for Astrologer ID {astrologer_id}'}, status=status.HTTP_404_NOT_FOUND)
+            # Fetch reviews for the specified astrologer
+            reviews = Reviews.objects.filter(astrologer_reviews_id=astrologer_id).order_by("-created_at")
 
+            # Calculate average rating
+            average_rating = reviews.aggregate(Avg('rating'))['rating__avg']
+
+            # Calculate count of ratings for each star category
+            one_star_count = reviews.filter(rating=1).count()
+            two_star_count = reviews.filter(rating=2).count()
+            three_star_count = reviews.filter(rating=3).count()
+            four_star_count = reviews.filter(rating=4).count()
+            five_star_count = reviews.filter(rating=5).count()
+
+            # Serialize the reviews
+            serializer = ReviewsSerializers(reviews, many=True)
+
+            # Construct the response data
+            response_data = {
+                'message': f'Reviews for Astrologer ID {astrologer_id} fetched successfully',
+                'data': serializer.data,
+                'average_rating': average_rating,
+                'one_star_count': one_star_count,
+                'two_star_count': two_star_count,
+                'three_star_count': three_star_count,
+                'four_star_count': four_star_count,
+                'five_star_count': five_star_count
+            }
+            return Response(response_data)
         else:
+            # If astrologer_id is not provided, return a bad request response
             return Response({'detail': 'Astrologer ID not provided'}, status=status.HTTP_400_BAD_REQUEST)
 
 class FollowAstrologerApiview(APIView):
