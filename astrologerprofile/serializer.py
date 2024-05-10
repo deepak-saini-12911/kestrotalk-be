@@ -19,6 +19,15 @@ class ReviewsSerializers(serializers.ModelSerializer):
     class Meta:
         model = Reviews
         fields = '__all__'
+    def to_representation(self, instance):
+        response = super().to_representation(instance)
+        response['user'] = self.get_user_name(instance)
+        return response
+    def get_user_name(self, instance):
+        user = instance.user
+        if user:
+            return f"{user.first_name} {user.last_name}"
+        return None
     
 
 class TopAstrologerSerializer(serializers.ModelSerializer):
