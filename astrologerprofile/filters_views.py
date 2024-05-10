@@ -3,7 +3,7 @@ from rest_framework.response import Response
 from django.shortcuts import get_object_or_404
 from .models import AstrologerProfile
 from .serializer import AstrologerProfileSerializers
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import IsAuthenticated,AllowAny
 from .filters import AstrologerProfileFilter
 from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework import generics
@@ -13,7 +13,7 @@ from django.db import models
 
 
 class AstrologerProfileFilterGenric(generics.ListAPIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [AllowAny]
     serializer_class = AstrologerProfileSerializers
     filter_backends = [DjangoFilterBackend, OrderingFilter, SearchFilter]
     filterset_class = AstrologerProfileFilter
