@@ -7,6 +7,7 @@ urlpatterns = [
      path('astrologer-profile/<int:pk>/', AstrologerProfileApiview.as_view(),name="AstrologerProfileApiview"),
 
      path('astrologer-particular/', AstrologerParticularProfileApiview.as_view(),name="AstrologerParticularProfileApiview"),  # for the astrologer
+     path('astrologer-particular/<int:pk>/', AstrologerParticularProfileApiview.as_view(),name="AstrologerParticularProfileApiview"),  # for the astrologer
      
      path('reviews/', ReviewsApiview.as_view(),name="ReviewsApiview"),
      path('reviews/<int:pk>/', ReviewsApiview.as_view(),name="ReviewsApiview"),

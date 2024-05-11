@@ -123,26 +123,13 @@ class AstrologerParticularProfileApiview(APIView):
             return response
     
     def patch(self, request, pk=None, format=None):
-        current_user = request.user
-
-        try:
-            # Retrieve the AstrologerProfile associated with the current user
-            astrologer_profile = current_user.astrologerprofile
-        except AstrologerProfile.DoesNotExist:
-            raise Http404("Astrologer profile not found for the current user")
-
-        # Ensure that the provided pk matches the current user's profile
-        if pk != str(astrologer_profile.pk):
-            return Response({"detail": "You do not have permission to perform this action."},
-                            status=status.HTTP_403_FORBIDDEN)
-
-        # Proceed with the update
-        serializer = AstrologerProfileSerializers(astrologer_profile, data=request.data, partial=True)
+           
+        AstrologerProfile_to_update = AstrologerProfile.objects.get(pk=pk)
+        serializer = AstrologerProfileSerializers(AstrologerProfile_to_update, data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
         serializer.save()
-
         response_data = {
-            'message': 'Astrologer Profile updated successfully',
+            'message': 'Astrologer Profile updated Successfully',
             'data': serializer.data
         }
         return Response(response_data, status=status.HTTP_200_OK)
