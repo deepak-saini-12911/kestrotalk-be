@@ -1,12 +1,13 @@
 from django.shortcuts import render
 from .models import *
 from .serializer import *
-from rest_framework.permissions import AllowAny,AllowAny
+from rest_framework.permissions import AllowAny,IsAuthenticated
 from django.http.response import Http404
 from rest_framework.response import Response
 from rest_framework import status
 from rest_framework.views import APIView
 from django.db.models import Avg, Count
+from django.shortcuts import get_object_or_404
 # Create your views here.
 
 class AstrologerProfileApiview(APIView):
@@ -179,7 +180,6 @@ class ReviewsAstrologerApiview(APIView):
             three_star_count = reviews.filter(rating=3).count()
             four_star_count = reviews.filter(rating=4).count()
             five_star_count = reviews.filter(rating=5).count()
-
             # Serialize the reviews
             serializer = ReviewsSerializers(reviews, many=True)
 
@@ -198,8 +198,124 @@ class ReviewsAstrologerApiview(APIView):
         else:
             # If astrologer_id is not provided, return a bad request response
             return Response({'detail': 'Astrologer ID not provided'}, status=status.HTTP_400_BAD_REQUEST)
+        
+
+
+
+
+class ReviewsPersonalAstrologerApiview(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, format=None):
+        # Get the personal astrologer associated with the current user
+        personal_astrologer = get_object_or_404(AstrologerProfile, user=request.user)
+
+        # Fetch reviews for the personal astrologer
+        reviews = Reviews.objects.filter(astrologer_reviews=personal_astrologer).order_by("-created_at")
+
+        # Calculate average rating
+        average_rating = reviews.aggregate(Avg('rating'))['rating__avg']
+
+        # Calculate count of ratings for each star category
+        one_star_count = reviews.filter(rating=1).count()
+        two_star_count = reviews.filter(rating=2).count()
+        three_star_count = reviews.filter(rating=3).count()
+        four_star_count = reviews.filter(rating=4).count()
+        five_star_count = reviews.filter(rating=5).count()
+
+        # Serialize the reviews
+        serializer = ReviewsSerializers(reviews, many=True)
+
+        # Construct the response data
+        response_data = {
+            'message': f'Reviews for personal astrologer fetched successfully',
+            'data': serializer.data,
+            'average_rating': average_rating,
+            'one_star_count': one_star_count,
+            'two_star_count': two_star_count,
+            'three_star_count': three_star_count,
+            'four_star_count': four_star_count,
+            'five_star_count': five_star_count
+        }
+        return Response(response_data)
+
+from django.shortcuts import get_object_or_404
 
 class FollowAstrologerApiview(APIView):
+    permission_classes = [AllowAny]
+
+    def get_object(self, pk):
+        try:
+            return FollowAstrologer.objects.get(pk=pk)
+        except FollowAstrologer.DoesNotExist:
+            raise Http404
+        
+    def get(self, request, pk=None, format=None):
+        if pk:
+            data = self.get_object(pk)
+            serializer = FollowAstrologerSerializers(data)
+            return Response(serializer.data)
+        else:
+            current_user_profile = get_object_or_404(UserProfile, user=request.user)
+            data = FollowAstrologer.objects.filter(user_profile=current_user_profile).order_by("-created_at")
+            serializer = FollowAstrologerSerializers(data, many=True)
+            total_followers = data.count()
+            response_data = {
+                'message': 'Follow Astrologer Get Successfully',
+                'data': serializer.data,
+                'total_followers': total_followers  # Add total followers count to the response data
+            }
+            return Response(response_data)
+
+    def post(self, request, format=None):
+        current_user = request.user
+        user_profile = get_object_or_404(UserProfile, user=current_user)  # Retrieve UserProfile instance
+
+        mutable_data = request.data.copy()
+        mutable_data['user_profile'] = user_profile.id  # Use UserProfile instance instead of user ID
+
+        serializer = FollowAstrologerSerializers(data=mutable_data)
+
+        # Check if the data passed is valid
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+
+        # Return Response to User
+        response_data = {
+            'message': 'Follow Astrologer Created Successfully',
+            'data': serializer.data
+        }
+        return Response(response_data, status=status.HTTP_201_CREATED)
+
+    
+    def patch(self, request, pk=None, format=None):
+       
+        FollowAstrologer_to_update = FollowAstrologer.objects.get(pk=pk)
+        serializer = FollowAstrologerSerializers(FollowAstrologer_to_update, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        response_data = {
+            'message': 'Follow Astrologer updated Successfully',
+            'data': serializer.data
+        }
+        return Response(response_data, status=status.HTTP_200_OK)
+
+        
+    def delete(self, request, pk, format=None):
+        Carrer_to_delete =  FollowAstrologer.objects.get(pk=pk)
+
+            # delete the todo
+        Carrer_to_delete.delete()
+
+        return Response({
+            'message': 'FollowAstrologer Deleted Successfully'
+        })
+    
+
+
+# follow astrologer 
+
+class FollowAstrologerPersonalApiview(APIView):
     permission_classes = [AllowAny]
     def get_object(self, pk):
         try:
@@ -265,7 +381,6 @@ class FollowAstrologerApiview(APIView):
         return Response({
             'message': 'FollowAstrologer Deleted Successfully'
         })
-    
 
 class CategoryProfileApiview(APIView):
     permission_classes = [AllowAny]

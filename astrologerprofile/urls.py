@@ -10,8 +10,10 @@ urlpatterns = [
      path('reviews/<int:pk>/', ReviewsApiview.as_view(),name="ReviewsApiview"),
      path('reviews/filter/', ReviewsAstrologerApiview.as_view(),name="ReviewsAstrologerApiview"),
 
-     path('follow/', FollowAstrologerApiview.as_view(),name="FollowAstrologerApiview"),
-     path('follow/<int:pk>/', FollowAstrologerApiview.as_view(),name="FollowAstrologerApiview"),
+     path('reviews/personal/', ReviewsPersonalAstrologerApiview.as_view(),name="ReviewsPersonalAstrologerApiview"),
+
+     path('astro-follow/', FollowAstrologerApiview.as_view(),name="FollowAstrologerApiview"),
+     path('astro-follow/<int:pk>/', FollowAstrologerApiview.as_view(),name="FollowAstrologerApiview"),
 
      path('category/', CategoryProfileApiview.as_view(),name="CategoryProfileApiview"),
      path('category/<int:pk>/', CategoryProfileApiview.as_view(),name="CategoryProfileApiview"),

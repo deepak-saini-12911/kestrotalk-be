@@ -68,5 +68,5 @@ class Reviews(BaseModel):
 
 class FollowAstrologer(BaseModel):
     astrologer_follow = models.ForeignKey(AstrologerProfile,models.CASCADE,blank=True,null=True)
-    user_profile = models.ManyToManyField(UserProfile,blank=True,null=True)
+    user_profile = models.ForeignKey(UserProfile,models.CASCADE,blank=True,null=True)
     
