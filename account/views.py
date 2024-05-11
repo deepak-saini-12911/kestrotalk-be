@@ -13,7 +13,8 @@ from rest_framework.generics import RetrieveUpdateAPIView
 from django.contrib.auth.forms import PasswordResetForm
 from django.utils.crypto import get_random_string
 from datetime import datetime, timedelta
-
+from astrologerprofile.models import AstrologerProfile
+from astrologerprofile.serializer import AstrologerProfileSerializers
 
     
 class Register(generics.GenericAPIView):
@@ -80,10 +81,12 @@ class OTPVerificationView(APIView):
                 user_type = "admin"
             elif user.astrologer:
                 user_type = "astrologer"
+                astrologer_profile = user.astrologerprofile_set.first()
             return Response({
                 'refresh': str(refresh),
                 'access': str(refresh.access_token),
-                'user_type': user_type
+                'user_type': user_type,
+                'astrologer_profile': AstrologerProfileSerializers(astrologer_profile).data if astrologer_profile else None
             }, status=status.HTTP_200_OK)
 
         # Check if the OTP is expired
@@ -103,11 +106,13 @@ class OTPVerificationView(APIView):
                 user_type = "admin"
             elif user.astrologer:
                 user_type = "astrologer"
+                astrologer_profile = user.astrologerprofile_set.first()
            
             return Response({
                 'refresh': str(refresh),
                 'access': str(refresh.access_token),
-                'user_type': user_type
+                'user_type': user_type,
+                'astrologer_profile': AstrologerProfileSerializers(astrologer_profile).data if astrologer_profile else None
             }, status=status.HTTP_200_OK)
 
         return Response({'detail': 'Invalid OTP'}, status=status.HTTP_400_BAD_REQUEST)

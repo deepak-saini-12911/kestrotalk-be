@@ -2,7 +2,7 @@ from django.shortcuts import render
 from .models import *
 from .serializer import *
 from rest_framework.views import APIView
-from rest_framework.permissions import AllowAny
+from rest_framework.permissions import AllowAny,IsAuthenticated
 from django.http.response import Http404
 from rest_framework.response import Response
 from rest_framework import status
@@ -78,7 +78,7 @@ class BookPoojaAPIview(APIView):
     
 
 class JoinPoojaAPIview(APIView):
-    permission_classes = [AllowAny]
+    permission_classes = [IsAuthenticated]
     def get_object(self, pk):
         try:
             return JoinPooja.objects.get(pk=pk)
@@ -87,12 +87,13 @@ class JoinPoojaAPIview(APIView):
         
     def get(self, request, pk=None, format=None):
             if pk:
+                current_user = request.user
                 pooja_instance = self.get_object(pk)
                 serializer = JoinPoojaSerializers(pooja_instance)
                 return Response(serializer.data)
 
             else:
-                data = JoinPooja.objects.all().order_by("-created_at")
+                data = JoinPooja.objects.filter(user=current_user).order_by("-created_at")
                 serializer = JoinPoojaSerializers(data, many=True)
                 response_data = {
                     'message': 'join pooja  Get Successfully',
@@ -116,7 +117,7 @@ class JoinPoojaAPIview(APIView):
             response = Response()
 
             response.data = {
-                'message': ' Pjoin ooja saved Successfully',
+                'message': ' Pooja Join Successfully',
                 'data': serializer.data
             }
             return response

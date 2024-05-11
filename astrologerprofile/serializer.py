@@ -31,7 +31,7 @@ class ReviewsSerializers(serializers.ModelSerializer):
             user = user_profile.user  # Accessing the related User object
             return f"{user.first_name} {user.last_name}" if user.first_name and user.last_name else user.username
         
-        return None
+        return "Anonymous"
     def get_profile_picture(self, instance):
         user_profile = instance.user_profile
         if user_profile and user_profile.profile_picture:
