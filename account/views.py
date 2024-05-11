@@ -82,6 +82,9 @@ class OTPVerificationView(APIView):
             elif user.astrologer:
                 user_type = "astrologer"
                 astrologer_profile = user.astrologerprofile_set.first()
+            elif user.user:
+                user_type = "user"
+                astrologer_profile = user.astrologerprofile_set.first()
             return Response({
                 'refresh': str(refresh),
                 'access': str(refresh.access_token),
@@ -106,6 +109,9 @@ class OTPVerificationView(APIView):
                 user_type = "admin"
             elif user.astrologer:
                 user_type = "astrologer"
+                astrologer_profile = user.astrologerprofile_set.first()
+            elif user.user:
+                user_type = "user"
                 astrologer_profile = user.astrologerprofile_set.first()
            
             return Response({
