@@ -24,6 +24,21 @@ class FollowAstrologerSerializers(serializers.ModelSerializer):
         if user_profile:
             user = user_profile.user  # Accessing the related User object
             return f"{user.first_name} {user.last_name}" if user.first_name and user.last_name else user.username
+        
+class FollowAstrologerUserSerializers(serializers.ModelSerializer):
+    class Meta:
+        model = FollowAstrologer
+        fields = '__all__'
+    def to_representation(self, instance):
+        response = super().to_representation(instance)
+        response['astrologer_name'] = self.get_astrologer_name(instance)
+        return response
+
+    def get_astrologer_name(self, instance):
+        astrologer_profile = instance.astrologer_follow
+        if astrologer_profile:
+            return astrologer_profile.name  # Accessing the name field from the AstrologerProfile
+        return None
     
 class ReviewsSerializers(serializers.ModelSerializer):
     profile_picture = serializers.SerializerMethodField()

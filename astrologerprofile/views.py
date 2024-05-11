@@ -8,6 +8,7 @@ from rest_framework import status
 from rest_framework.views import APIView
 from django.db.models import Avg, Count
 from django.shortcuts import get_object_or_404
+
 # Create your views here.
 
 class AstrologerProfileApiview(APIView):
@@ -239,7 +240,7 @@ class ReviewsPersonalAstrologerApiview(APIView):
         }
         return Response(response_data)
 
-from django.shortcuts import get_object_or_404
+
 
 class FollowAstrologerApiview(APIView):
     permission_classes = [AllowAny]
@@ -253,12 +254,12 @@ class FollowAstrologerApiview(APIView):
     def get(self, request, pk=None, format=None):
         if pk:
             data = self.get_object(pk)
-            serializer = FollowAstrologerSerializers(data)
+            serializer = FollowAstrologerUserSerializers(data)
             return Response(serializer.data)
         else:
             current_user_profile = get_object_or_404(UserProfile, user=request.user)
             data = FollowAstrologer.objects.filter(user_profile=current_user_profile).order_by("-created_at")
-            serializer = FollowAstrologerSerializers(data, many=True)
+            serializer = FollowAstrologerUserSerializers(data, many=True)
             total_followers = data.count()
             response_data = {
                 'message': 'Follow Astrologer Get Successfully',
@@ -274,7 +275,7 @@ class FollowAstrologerApiview(APIView):
         mutable_data = request.data.copy()
         mutable_data['user_profile'] = user_profile.id  # Use UserProfile instance instead of user ID
 
-        serializer = FollowAstrologerSerializers(data=mutable_data)
+        serializer = FollowAstrologerUserSerializers(data=mutable_data)
 
         # Check if the data passed is valid
         serializer.is_valid(raise_exception=True)
@@ -292,6 +293,77 @@ class FollowAstrologerApiview(APIView):
        
         FollowAstrologer_to_update = FollowAstrologer.objects.get(pk=pk)
         serializer = FollowAstrologerSerializers(FollowAstrologer_to_update, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        response_data = {
+            'message': 'Follow Astrologer updated Successfully',
+            'data': serializer.data
+        }
+        return Response(response_data, status=status.HTTP_200_OK)
+
+        
+    def delete(self, request, pk, format=None):
+        Carrer_to_delete =  FollowAstrologer.objects.get(pk=pk)
+
+            # delete the todo
+        Carrer_to_delete.delete()
+
+        return Response({
+            'message': 'FollowAstrologer Deleted Successfully'
+        })
+    
+
+class FollowAstrologerUserApiview(APIView):
+    permission_classes = [AllowAny]
+
+    def get_object(self, pk):
+        try:
+            return FollowAstrologer.objects.get(pk=pk)
+        except FollowAstrologer.DoesNotExist:
+            raise Http404
+        
+    def get(self, request, pk=None, format=None):
+        if pk:
+            data = self.get_object(pk)
+            serializer = FollowAstrologerSerializers(data)
+            return Response(serializer.data)
+        else:
+            current_astrologer_follow = get_object_or_404(AstrologerProfile, user=request.user)
+            data = FollowAstrologer.objects.filter(astrologer_follow=current_astrologer_follow).order_by("-created_at")
+            serializer = FollowAstrologerSerializers(data, many=True)
+            total_followers = data.count()
+            response_data = {
+                'message': 'Follow Astrologer Get Successfully',
+                'data': serializer.data,
+                'total_followers': total_followers  # Add total followers count to the response data
+            }
+            return Response(response_data)
+
+    def post(self, request, format=None):
+        current_user = request.user
+        Astrologer_Profile = get_object_or_404(AstrologerProfile, user=current_user)  # Retrieve UserProfile instance
+
+        mutable_data = request.data.copy()
+        mutable_data['Astrologer_Profile'] = AstrologerProfile.id  # Use UserProfile instance instead of user ID
+
+        serializer = FollowAstrologerUserSerializers(data=mutable_data)
+
+        # Check if the data passed is valid
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+
+        # Return Response to User
+        response_data = {
+            'message': 'Follow Astrologer Created Successfully',
+            'data': serializer.data
+        }
+        return Response(response_data, status=status.HTTP_201_CREATED)
+
+    
+    def patch(self, request, pk=None, format=None):
+       
+        FollowAstrologer_to_update = FollowAstrologer.objects.get(pk=pk)
+        serializer = FollowAstrologerUserSerializers(FollowAstrologer_to_update, data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
         serializer.save()
         response_data = {
