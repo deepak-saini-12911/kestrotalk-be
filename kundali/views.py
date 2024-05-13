@@ -164,7 +164,7 @@ class NorthMatchApi(APIView):
         return Response(serializer.data, status=status.HTTP_200_OK)
 
 class ExtHoroscopeApi(APIView):
-    permission_classes = [AllowAny]
+    permission_classes = [IsAuthenticated]
 
     def post(self, request):
         data = ext_horoscope(request.data['dob'], request.data['tob'], request.data['tz'], request.data['lat'], request.data['lon'])
@@ -189,7 +189,7 @@ class ExtHoroscopeApi(APIView):
 
 
 class PlanetDetailsApi(APIView):
-    permission_classes = [AllowAny]
+    permission_classes = [IsAuthenticated]
 
     def post(self, request):
         data = ext_horoscope(request.data['dob'], request.data['tob'], request.data['tz'], request.data['lat'], request.data['lon'])
@@ -213,7 +213,7 @@ class PlanetDetailsApi(APIView):
         return Response(serializer.data, status=status.HTTP_200_OK)
 
 class NakshatraVastuApi(APIView):
-    permission_classes = [AllowAny]
+    permission_classes = [IsAuthenticated]
 
     def post(self, request):
         data = nakshatra_vatuDetails(request.data['nakshatra'])
@@ -237,7 +237,7 @@ class NakshatraVastuApi(APIView):
         return Response(serializer.data, status=status.HTTP_200_OK)
 
 class NumerologyApi(APIView):
-    permission_classes = [AllowAny]
+    permission_classes = [IsAuthenticated]
     
     def post(self, request):
         data = numerology(request.data['name'], request.data['date'])
@@ -261,7 +261,7 @@ class NumerologyApi(APIView):
         return Response(serializer.data, status=status.HTTP_200_OK)
 
 class PanchangApi(APIView):
-    permission_classes = [AllowAny]
+    permission_classes = [IsAuthenticated]
     
     def post(self, request):
         data = panchang(request.data['date'], request.data['tz'], request.data['time'], request.data['lat'], request.data['lon'], "")
@@ -284,7 +284,7 @@ class PanchangApi(APIView):
         return Response(serializer.data, status=status.HTTP_200_OK)
 
 class PanchangMonthlyApi(APIView):
-    permission_classes = [AllowAny]
+    permission_classes = [IsAuthenticated]
     
     def post(self, request):
         data = panchang(request.data['date'], request.data['tz'], request.data['time'], request.data['lat'], request.data['lon'], "monthly")
