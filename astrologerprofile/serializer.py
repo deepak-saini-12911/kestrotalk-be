@@ -3,6 +3,8 @@ from .models import *
 from django.core.exceptions import ObjectDoesNotExist
 from django.contrib.sites.shortcuts import get_current_site
 from django.urls import reverse
+from django.db.models import F
+
 # register serializers
 
 class CategorySerializer(serializers.ModelSerializer):
@@ -67,6 +69,7 @@ class ReviewsSerializers(serializers.ModelSerializer):
                 # If request is not available, return only the relative URL
                 return user_profile.profile_picture.url
         return None
+    
     
 
 class TopAstrologerSerializer(serializers.ModelSerializer):

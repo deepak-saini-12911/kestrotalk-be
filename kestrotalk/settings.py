@@ -31,6 +31,8 @@ ALLOWED_HOSTS = ['*']
 # Application definition
 
 INSTALLED_APPS = [
+     "daphne",
+     'channels',
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
@@ -50,6 +52,9 @@ INSTALLED_APPS = [
     'blog',
     'bookPooja',
     'kundali',
+    
+    'chat',
+   
 ]
 
 MIDDLEWARE = [
@@ -211,10 +216,17 @@ MEDIA_URL = '/media/'
 
 
 #  swagger apis integrations
-SWAGGER_SETTINGS = {
-    'DEFAULT_INFO': 'kestrotalk.api.urls.api_info',
-}
+# SWAGGER_SETTINGS = {
+#     'DEFAULT_INFO': 'kestrotalk.api.urls.api_info',
+# }
 
+SWAGGER_SETTINGS = {
+    'SECURITY_DEFINITIONS': {
+        'Basic': {
+            'type': 'basic'
+        }
+    }
+}
 #client_id="6265a699-dd85-4980-8e0a-036c8d7ad88e"
 client_id="485af930-19ba-4d3e-8e51-abf9ada319a8"
 #client_secret="dQiPvJfH7lrIJ8I74gC0dcvmeINmWbZ29eCQFfyZ"

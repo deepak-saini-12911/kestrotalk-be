@@ -160,7 +160,7 @@ class ReviewsApiview(APIView):
                 return Response(serializer.data)
 
             else:
-                data = Reviews.objects.all().order_by("-created_at")
+                data = Reviews.objects.filter(delete=False).order_by("-created_at")
 
                 # Calculate average rating
                 average_rating = data.aggregate(Avg('rating'))['rating__avg']
@@ -237,7 +237,7 @@ class ReviewsAstrologerApiview(APIView):
         astrologer_id = request.query_params.get('astrologer_id')
         if astrologer_id:
             # Fetch reviews for the specified astrologer
-            reviews = Reviews.objects.filter(astrologer_reviews_id=astrologer_id).order_by("-created_at")
+            reviews = Reviews.objects.filter(astrologer_reviews_id=astrologer_id,delete=False).order_by("-created_at")
 
             # Calculate average rating
             average_rating = reviews.aggregate(Avg('rating'))['rating__avg']
@@ -268,14 +268,37 @@ class ReviewsAstrologerApiview(APIView):
             return Response({'detail': 'Astrologer ID not provided'}, status=status.HTTP_400_BAD_REQUEST)
         
     def patch(self, request, pk=None, format=None):
-           
-        Reviews_to_update = Reviews.objects.get(pk=pk)
-        serializer = ReviewsSerializers(Reviews_to_update, data=request.data, partial=True)
+        review_instance = get_object_or_404(Reviews, pk=pk)
+        serializer = ReviewsSerializers(review_instance, data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
+        
+        # Get the original value of the delete field
+        original_delete_value = review_instance.delete
+        
+        # Save the updated review
         serializer.save()
+        
+        # If the delete field was changed, update the delete_count
+        # if original_delete_value != serializer.validated_data.get('delete', original_delete_value):
+        #     if serializer.validated_data['delete']:
+        #         # Increment the delete_count
+        #         review_instance.delete_count += 1
+        #     else:
+        #         # Decrement the delete_count
+        #         review_instance.delete_count -= 1 if review_instance.delete_count > 0 else 0
+                
+        #     review_instance.save()
+        
+        # Get the count of deleted reviews for the astrologer
+        astrologer_reviews_count = Reviews.objects.filter(
+            astrologer_reviews=review_instance.astrologer_reviews,
+            delete=True
+        ).count()
+        
         response_data = {
-            'message': 'Reviews updated Successfully',
-            'data': serializer.data
+            'message': 'Review updated successfully',
+            'data': serializer.data,
+            'astrologer_reviews_count': astrologer_reviews_count
         }
         return Response(response_data, status=status.HTTP_200_OK)
         

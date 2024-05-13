@@ -30,3 +30,14 @@ class WalletSerializers(serializers.ModelSerializer):
     class Meta:
         model = Wallet
         fields = "__all__"
+    # def create(self, validated_data):
+    #     amount = validated_data.get('amount')
+    #     gst_amount = validated_data.get('gst')
+
+    #     # Deduct the GST amount from the total amount
+    #     actual_amount = amount - gst_amount
+
+    #     # Update the validated data with the actual amount
+    #     validated_data['amount'] = actual_amount
+
+    #     return super().create(validated_data)

@@ -7,6 +7,7 @@ from django.http.response import Http404
 from rest_framework.response import Response
 from rest_framework import status
 from django.shortcuts import get_object_or_404
+from django.db.models import Sum
 
 class UserProfileApiview(APIView):
     permission_classes = [AllowAny]
@@ -89,7 +90,10 @@ class WalletApiview(APIView):
         user_profile = get_object_or_404(UserProfile, user=request.user)
 
         # Fetch wallet objects associated with the user profile
-        wallets = Wallet.objects.filter(user_profile=user_profile).order_by("-created_at")
+        wallets = Wallet.objects.filter(user_profile=user_profile, payment_done=True)
+
+        # Calculate the total amount
+        total_amount = wallets.aggregate(Sum('amount'))['amount__sum'] or 0
 
         # Serialize the wallet data
         serializer = WalletSerializers(wallets, many=True)
@@ -97,29 +101,31 @@ class WalletApiview(APIView):
         # Construct the response data
         response_data = {
             'message': 'Wallet data fetched successfully',
+            'total_amount': total_amount,
             'data': serializer.data
         }
 
         return Response(response_data)
     def post(self, request, format=None):
-            current_user = request.user
-            mutable_data = request.data.copy()
-            mutable_data['user'] = current_user.id 
-            
-            serializer = WalletSerializers(data=mutable_data)
+        # Get the user profile associated with the current user
+        user_profile = get_object_or_404(UserProfile, user=request.user)
 
-            # Check if the data passed is valid
-            serializer.is_valid(raise_exception=True)
-            serializer.save()
-            # Return Response to User
+        # Add the user profile to the request data
+        mutable_data = request.data.copy()
+        mutable_data['user_profile'] = user_profile.id
 
-            response = Response()
+        # Serialize the data and save the wallet amount
+        serializer = WalletSerializers(data=mutable_data)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
 
-            response.data = {
-                'message': 'Amount added Successfully',
-                'data': serializer.data
-            }
-            return response
+        # Construct the response data
+        response_data = {
+            'message': 'Amount added successfully',
+            'data': serializer.data
+        }
+
+        return Response(response_data, status=status.HTTP_201_CREATED)
     
     # def patch(self, request, pk=None, format=None):
            

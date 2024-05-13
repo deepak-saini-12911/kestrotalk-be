@@ -81,6 +81,9 @@ class Reviews(BaseModel):
     review = models.TextField(null=True,blank=True)
     rating = models.IntegerField(null=True,blank=True)
     reply = models.TextField(null=True, blank=True)  # New field for reply to the review
+    delete = models.BooleanField(default=False)
+
+  
 
 
 class FollowAstrologer(BaseModel):

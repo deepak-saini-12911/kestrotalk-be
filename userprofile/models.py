@@ -21,4 +21,5 @@ class Wallet(BaseModel):
     payment_done = models.BooleanField(default=False)
     amount = models.IntegerField(null=True,blank=True)
     amount_finished = models.BooleanField(default=False)
+    gst = models.IntegerField(null=True,blank=True)
 
