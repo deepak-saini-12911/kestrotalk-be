@@ -8,6 +8,9 @@ urlpatterns = [
      path('latest-blog/', LatestBlogAPIview.as_view(),name="LatestBlogAPIview"),
      path('latest-blog/<int:pk>/', LatestBlogAPIview.as_view(),name="LatestBlogAPIview"),
 
+
+     path('astro-blog/', BlogAstrologerAPIview.as_view(),name="BlogAstrologerAPIview"),
+     path('astro-blog/<int:pk>/', BlogAstrologerAPIview.as_view(),name="BlogAstrologerAPIview"),
      
 
     
