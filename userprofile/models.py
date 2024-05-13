@@ -15,3 +15,10 @@ class UserProfile(BaseModel):
     # def __str__(self):
     #     return self.full_name
     
+
+class Wallet(BaseModel):
+    user_profile = models.ForeignKey(UserProfile,models.CASCADE,null=True,blank=True)
+    payment_done = models.BooleanField(default=False)
+    amount = models.IntegerField(null=True,blank=True)
+    amount_finished = models.BooleanField(default=False)
+

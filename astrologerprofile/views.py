@@ -93,7 +93,7 @@ class AstrologerParticularProfileApiview(APIView):
         astrologer_profile = AstrologerProfile.objects.filter(user=current_user).first()
 
         if astrologer_profile:
-            serializer = AstrologerProfileSerializers(astrologer_profile)
+            serializer = AstrologerProfileParticularSerializers(astrologer_profile)
             response_data = {
                 'message': 'Astrologer Profile for current user retrieved successfully',
                 'data': serializer.data
@@ -107,7 +107,7 @@ class AstrologerParticularProfileApiview(APIView):
             mutable_data = request.data.copy()
             mutable_data['user'] = current_user.id 
             
-            serializer = AstrologerProfileSerializers(data=mutable_data)
+            serializer = AstrologerProfileParticularSerializers(data=mutable_data)
 
             # Check if the data passed is valid
             serializer.is_valid(raise_exception=True)
@@ -125,7 +125,7 @@ class AstrologerParticularProfileApiview(APIView):
     def patch(self, request, pk=None, format=None):
            
         AstrologerProfile_to_update = AstrologerProfile.objects.get(pk=pk)
-        serializer = AstrologerProfileSerializers(AstrologerProfile_to_update, data=request.data, partial=True)
+        serializer = AstrologerProfileParticularSerializers(AstrologerProfile_to_update, data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
         serializer.save()
         response_data = {
@@ -266,6 +266,18 @@ class ReviewsAstrologerApiview(APIView):
         else:
             # If astrologer_id is not provided, return a bad request response
             return Response({'detail': 'Astrologer ID not provided'}, status=status.HTTP_400_BAD_REQUEST)
+        
+    def patch(self, request, pk=None, format=None):
+           
+        Reviews_to_update = Reviews.objects.get(pk=pk)
+        serializer = ReviewsSerializers(Reviews_to_update, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        response_data = {
+            'message': 'Reviews updated Successfully',
+            'data': serializer.data
+        }
+        return Response(response_data, status=status.HTTP_200_OK)
         
 
 

@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from .models import UserProfile
+from .models import UserProfile,Wallet
 
 # register serializers
 class UserProfileSerializers(serializers.ModelSerializer):
@@ -23,3 +23,10 @@ class UserProfileSerializers(serializers.ModelSerializer):
 
         # Create a new user profile if it doesn't exist
         return super().create(validated_data)
+
+
+
+class WalletSerializers(serializers.ModelSerializer):
+    class Meta:
+        model = Wallet
+        fields = "__all__"

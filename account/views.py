@@ -77,6 +77,7 @@ class OTPVerificationView(APIView):
         if otp == "000000":
             refresh = RefreshToken.for_user(user)
             user_type = "user"
+            phone_number = user.phone_no  # Get the phone number of the user
             if user.admin:
                 user_type = "admin"
             elif user.astrologer:
@@ -89,6 +90,7 @@ class OTPVerificationView(APIView):
                 'refresh': str(refresh),
                 'access': str(refresh.access_token),
                 'user_type': user_type,
+                'phone_number': phone_number,
                 'astrologer_profile': AstrologerProfileSerializers(astrologer_profile).data if astrologer_profile else None
             }, status=status.HTTP_200_OK)
 
@@ -105,6 +107,7 @@ class OTPVerificationView(APIView):
             # Generate tokens
             refresh = RefreshToken.for_user(user)
             user_type = "user"
+            phone_number = user.phone_no  # Get the phone number of the user
             if user.admin:
                 user_type = "admin"
             elif user.astrologer:
@@ -118,6 +121,7 @@ class OTPVerificationView(APIView):
                 'refresh': str(refresh),
                 'access': str(refresh.access_token),
                 'user_type': user_type,
+                'phone_number': phone_number,
                 'astrologer_profile': AstrologerProfileSerializers(astrologer_profile).data if astrologer_profile else None
             }, status=status.HTTP_200_OK)
 

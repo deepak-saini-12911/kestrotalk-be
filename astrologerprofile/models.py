@@ -40,22 +40,38 @@ class AstrologerProfile(BaseModel):
     # chat and calls online, offine 
     call = models.BooleanField(default=False)
     chat = models.BooleanField(default=False)
+    chat_time = models.TimeField(null=True,blank=True)  # online time
+    call_time = models.TimeField(null=True,blank=True) # online time
     emergency_call = models.BooleanField(default=False)
     emergency_chat = models.BooleanField(default=False)
-
+    # Profile
+    # Qualification
+    highest_qualification = models.CharField(max_length=100,null=True,blank=True)
+    degree = models.CharField(max_length=100,null=True,blank=True)
+    School_college_university = models.CharField(max_length=100,null=True,blank=True)
+    form_where_learn_astrologer = models.CharField(max_length=100,null=True,blank=True)
+    # social media links
+    instagram = models.URLField(null=True,blank=True)
+    facebook = models.URLField(null=True,blank=True)
+    linkdin = models.URLField(null=True,blank=True)
+    youtube_channel = models.URLField(null=True,blank=True)
+    website = models.URLField(null=True,blank=True)
    
+
+class PriceofStarAstrologer(BaseModel):
+    price_celebrity = models.FloatField(null=True,blank=True)
+    price_top_choice = models.FloatField(null=True,blank=True)
+    price_rising_star = models.FloatField(null=True,blank=True)
 
 class TopAstrologer(BaseModel):
     user = models.ForeignKey(User,models.CASCADE,null=True,blank=True)
     astrologer = models.ForeignKey(AstrologerProfile,models.CASCADE,null=True,blank=True)
+    price = models.ForeignKey(PriceofStarAstrologer,models.CASCADE,null=True,blank=True)
     celebrity = models.BooleanField(default=False)
     top_choice = models.BooleanField(default=False)
     rising_star = models.BooleanField(default=False)
     from_date = models.DateField(null=True,blank=True)
     to_date = models.DateField(null=True,blank=True)
-    price_celebrity = models.IntegerField(null=True,blank=True)
-    price_top_choice = models.IntegerField(null=True,blank=True)
-    price_rising_star = models.IntegerField(null=True,blank=True)
     payment_done = models.BooleanField(default=False)
    
 
@@ -64,6 +80,7 @@ class Reviews(BaseModel):
     user_profile = models.ForeignKey(UserProfile,models.CASCADE,blank=True,null=True)
     review = models.TextField(null=True,blank=True)
     rating = models.IntegerField(null=True,blank=True)
+    reply = models.TextField(null=True, blank=True)  # New field for reply to the review
 
 
 class FollowAstrologer(BaseModel):

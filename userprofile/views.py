@@ -1,11 +1,12 @@
 from django.shortcuts import render
-from .models import UserProfile
+from .models import *
 from rest_framework.views import APIView
-from .serializer import UserProfileSerializers
-from rest_framework.permissions import AllowAny
+from .serializer import *
+from rest_framework.permissions import AllowAny,IsAuthenticated
 from django.http.response import Http404
 from rest_framework.response import Response
 from rest_framework import status
+from django.shortcuts import get_object_or_404
 
 class UserProfileApiview(APIView):
     permission_classes = [AllowAny]
@@ -73,3 +74,72 @@ class UserProfileApiview(APIView):
         return Response({
             'message': 'User Profile Deleted Successfully'
         })
+    
+
+class WalletApiview(APIView):
+    permission_classes = [IsAuthenticated]
+    def get_object(self, pk):
+        try:
+            return Wallet.objects.get(pk=pk)
+        except Wallet.DoesNotExist:
+            raise Http404
+        
+    def get(self, request, format=None):
+        # Get the user profile associated with the current user
+        user_profile = get_object_or_404(UserProfile, user=request.user)
+
+        # Fetch wallet objects associated with the user profile
+        wallets = Wallet.objects.filter(user_profile=user_profile).order_by("-created_at")
+
+        # Serialize the wallet data
+        serializer = WalletSerializers(wallets, many=True)
+
+        # Construct the response data
+        response_data = {
+            'message': 'Wallet data fetched successfully',
+            'data': serializer.data
+        }
+
+        return Response(response_data)
+    def post(self, request, format=None):
+            current_user = request.user
+            mutable_data = request.data.copy()
+            mutable_data['user'] = current_user.id 
+            
+            serializer = WalletSerializers(data=mutable_data)
+
+            # Check if the data passed is valid
+            serializer.is_valid(raise_exception=True)
+            serializer.save()
+            # Return Response to User
+
+            response = Response()
+
+            response.data = {
+                'message': 'Amount added Successfully',
+                'data': serializer.data
+            }
+            return response
+    
+    # def patch(self, request, pk=None, format=None):
+           
+    #     UserProfile_to_update = UserProfile.objects.get(pk=pk)
+    #     serializer = UserProfileSerializers(UserProfile_to_update, data=request.data, partial=True)
+    #     serializer.is_valid(raise_exception=True)
+    #     serializer.save()
+    #     response_data = {
+    #         'message': 'User Profile updated Successfully',
+    #         'data': serializer.data
+    #     }
+    #     return Response(response_data, status=status.HTTP_200_OK)
+
+        
+    # def delete(self, request, pk, format=None):
+    #     Carrer_to_delete =  UserProfile.objects.get(pk=pk)
+
+    #         # delete the todo
+    #     Carrer_to_delete.delete()
+
+    #     return Response({
+    #         'message': 'User Profile Deleted Successfully'
+    #     })
