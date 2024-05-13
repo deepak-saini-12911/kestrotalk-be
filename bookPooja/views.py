@@ -77,6 +77,73 @@ class BookPoojaAPIview(APIView):
         })
     
 
+
+class BookPoojaAstrologerAPIview(APIView):
+    permission_classes = [AllowAny]
+    def get_object(self, pk):
+        try:
+            return BookPooja.objects.get(pk=pk)
+        except BookPooja.DoesNotExist:
+            raise Http404
+        
+    def get(self, request, pk=None, format=None):
+            if pk:
+                pooja_instance = self.get_object(pk)
+                serializer = BookPoojaSerializers(pooja_instance)
+                return Response(serializer.data)
+
+            else:
+                data = BookPooja.objects.filter(user=request.user).order_by("-created_at")
+                serializer = BookPoojaSerializers(data, many=True)
+                response_data = {
+                    'message': 'Book Pooja  Get Successfully',
+                    'data': serializer.data
+                }
+
+                return Response(response_data)
+                
+    def post(self, request, format=None):
+            current_user = request.user
+            mutable_data = request.data.copy()
+            mutable_data['user'] = current_user.id 
+            
+            serializer = BookPoojaSerializers(data=mutable_data)
+
+            # Check if the data passed is valid
+            serializer.is_valid(raise_exception=True)
+            serializer.save()
+            # Return Response to User
+
+            response = Response()
+
+            response.data = {
+                'message': 'Book Pooja saved Successfully',
+                'data': serializer.data
+            }
+            return response
+    
+    def patch(self, request, pk=None, format=None):
+           
+        pooja_to_update = BookPooja.objects.get(pk=pk)
+        serializer = BookPoojaSerializers(pooja_to_update, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        response_data = {
+            'message': 'Book Pooja updated Successfully',
+            'data': serializer.data
+        }
+        return Response(response_data, status=status.HTTP_200_OK)
+
+        
+    def delete(self, request, pk, format=None):
+        pooja_to_delete =  BookPooja.objects.get(pk=pk)
+
+            # delete the todo
+        pooja_to_delete.delete()
+
+        return Response({
+            'message': 'Book Pooja Deleted Successfully'
+        })
 class JoinPoojaAPIview(APIView):
     permission_classes = [IsAuthenticated]
     def get_object(self, pk):
