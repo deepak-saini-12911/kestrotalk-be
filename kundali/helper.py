@@ -4,6 +4,9 @@ from datetime import datetime, timedelta, timezone
 from .serializer import ApiTokenTempSerializers
 import pytz
 
+zordic = {"Aries":1, "Taurus":2, "Gemini":3, "Cancer":4, "Leo":5, "Virgo":6, "Libra":7, "Scorpio":8, "Sagittarius":9, "Capricorn":10, "Aquarius":11, "Pisces":12}
+api_key = "ce3da56f-f38a-5327-a3f1-d67e941015af"
+
 def get_auth():
     print("here")
     data = ApiTokenTemp.objects.all().last()
@@ -16,7 +19,7 @@ def get_auth():
     if time_difference > timedelta(hours=1):
         url = "https://api.prokerala.com/token"
 
-        payload = 'grant_type=client_credentials&client_id=485af930-19ba-4d3e-8e51-abf9ada319a8&client_secret=2p1uG2L8rbnOQU63mea8NJr9X6nRQdZEmadQ8Dth'
+        payload = 'grant_type=client_credentials&client_id=8b96a86a-187d-47a5-b75d-01c37ad9a8a6&client_secret=ngNZv7gk8xrl237H7BEB7v5qPqtXolWy1XtkgIfL'
         headers = {
         'Content-Type': 'application/x-www-form-urlencoded'
         }
@@ -35,35 +38,34 @@ def get_auth():
         token = data.token
     return token
 
-def get_daily_prediction(token, sign, day):
+def get_daily_prediction(sign, day):
     # Get current datetime
     if day.lower()=='today':
-        current_datetime = datetime.now()
+        current_datetime = datetime.today().date()
     elif day.lower()=='yesterday':
-        current_datetime = datetime.now() - timedelta(days=1)
+        current_datetime = datetime.today().date() - timedelta(days=1)
     elif day.lower()=="tomorrow":
-        current_datetime = datetime.now() + timedelta(days=1)
+        current_datetime = datetime.today().date() + timedelta(days=1)
 
     # Format the datetime without timezone offset
-    formatted_datetime = current_datetime.strftime('%Y-%m-%dT%H:%M:%S')
+    formatted_datetime = current_datetime.strftime('%d-%m-%Y').replace('-',"%2F")
     # Get the timezone offset
-    offset = current_datetime.astimezone().strftime('%z')
-    offset_without_colon = "%2B"+offset[1:3] + offset[3:]
+    # offset = current_datetime.astimezone().strftime('%z')
+    # offset_without_colon = "%2B"+offset[1:3] + offset[3:]
 
     # Add the timezone offset to the formatted datetime
-    formatted_datetime_with_offset = formatted_datetime + offset_without_colon
-    url = f"https://api.prokerala.com/v2/horoscope/daily/?datetime={formatted_datetime_with_offset}&sign={sign}"
+    # formatted_datetime_with_offset = formatted_datetime #+ offset_without_colon
+    url = f"https://api.vedicastroapi.com/v3-json/prediction/daily-sun?zodiac={zordic[sign.capitalize()]}&date={formatted_datetime}&show_same=true&api_key={api_key}&lang=en&split=true&type=big"
 
     payload = {}
-    headers = {
-        'Authorization': f'Bearer {token}'
-    }
+    headers = {}
 
     response = requests.request("GET", url, headers=headers, data=payload)
+
     try:
-        return response.json()['data']
+        return response.json()['response']
     except:
-        return response.json()['errors']
+        return response.json()['response']
 
 
 def get_birth_details(token, ayanamsa, coordinates, brithtime, timezone):
@@ -83,4 +85,85 @@ def get_birth_details(token, ayanamsa, coordinates, brithtime, timezone):
 
     response = requests.request("GET", url, headers=headers, data=payload)
 
+    return response.json()
+
+
+def match_north(boy_dob, boy_tob, boy_tz, boy_lat, boy_long, girl_dob, girl_tob, girl_tz, girl_lat, girl_long, zone):
+    boy_dob = boy_dob.replace('-',"%2F")
+    boy_tob = boy_tob.replace(':',"%3A")
+
+    girl_dob = girl_dob.replace('-',"%2F")
+    girl_tob = girl_tob.replace(':',"%3A")
+
+    if zone.lower()=='north':
+        url = f"https://api.vedicastroapi.com/v3-json/matching/ashtakoot-with-astro-details?boy_dob={boy_dob}&boy_tob={boy_tob}&boy_tz={boy_tz}&boy_lat={boy_lat}&boy_lon={boy_long}&girl_dob={girl_dob}&girl_tob={girl_tob}&girl_tz={girl_tz}&girl_lat={girl_lat}&girl_lon={girl_long}&api_key={api_key}&lang=en"
+    elif zone.lower()=='south':
+        url = f"https://api.vedicastroapi.com/v3-json/matching/dashakoot-with-astro-details?boy_dob={boy_dob}&boy_tob={boy_tob}&boy_tz={boy_tz}&boy_lat={boy_lat}&boy_lon={boy_long}&girl_dob={girl_dob}&girl_tob={girl_tob}&girl_tz={girl_tz}&girl_lat={girl_lat}&girl_lon={girl_long}&api_key={api_key}&lang=en"
+
+    payload = {}
+    headers = {}
+
+    response = requests.request("GET", url, headers=headers, data=payload)
+
+    return response.json()['response']
+
+def ext_horoscope(dob,tob,tz,lat,lon):
+    dob = dob.replace('-',"%2F")
+    tob = tob.replace(':',"%3A")
+
+    url = f"https://api.vedicastroapi.com/v3-json/extended-horoscope/extended-kundli-details?dob={dob}&tob={tob}&lat={lat}&lon={lon}&tz={tz}&api_key={api_key}&lang=en"
+
+    payload = {}
+    headers = {}
+
+    response = requests.request("GET", url, headers=headers, data=payload)
+    return response.json()
+
+def planet_details(dob,tob,tz,lat,lon):
+    dob = dob.replace('-',"%2F")
+    tob = tob.replace(':',"%3A")
+
+    url = f"https://api.vedicastroapi.com/v3-json/horoscope/planet-details?dob={dob}&tob={tob}&lat={lat}&lon={lon}&tz={tz}&api_key={api_key}&lang=en"
+
+    payload = {}
+    headers = {}
+
+    response = requests.request("GET", url, headers=headers, data=payload)
+    return response.json()
+
+def nakshatra_vatuDetails(nakshatra):
+    url = f"https://api.vedicastroapi.com/v3-json/utilities/nakshatra-vastu-details?lang=en&nakshatra={nakshatra}&api_key={api_key}"
+
+    payload = {}
+    headers = {}
+
+    response = requests.request("GET", url, headers=headers, data=payload)
+    
+    return response.json()
+
+def numerology(name, date):
+    date = date.replace('-',"%2F")
+
+    url = f"https://api.vedicastroapi.com/v3-json/prediction/numerology?name={name}&date={date}&api_key={api_key}&lang=en"
+
+    payload = {}
+    headers = {}
+
+    response = requests.request("GET", url, headers=headers, data=payload)
+
+    return response.json()
+
+def panchang(date,tz,time,lat,lon, pangtype):
+    date = date.replace('-',"%2F")
+    time = time.replace(':',"%3A")
+
+    if pangtype=="monthly":
+        url = f"https://api.vedicastroapi.com/v3-json/panchang/monthly-panchang?api_key={api_key}&date={date}&tz={tz}&lat={lat}&lon={lon}&time={time}&lang=en"
+    else:
+        url = f"https://api.vedicastroapi.com/v3-json/panchang/panchang?api_key={api_key}&date={date}&tz={tz}&lat={lat}&lon={lon}&time={time}&lang=en"
+    payload = {}
+    headers = {}
+
+    response = requests.request("GET", url, headers=headers, data=payload)
+    print(response.text)
     return response.json()
