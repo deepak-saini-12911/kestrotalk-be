@@ -10,6 +10,8 @@ PyJWT==2.8.0
 pytz==2023.3.post1
 sqlparse==0.4.4
 tzdata==2023.3
+daphne==4.1.0
+channels==4.0.0
 whitenoise==6.5.0
 dj-database-url==1.0.0
 psycopg2-binary==2.9.5
