@@ -53,6 +53,7 @@ INSTALLED_APPS = [
     'bookPooja',
     'kundali',
     'chat',
+    'adminPannel',
     'offers',
    
 ]
