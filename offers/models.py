@@ -5,9 +5,9 @@ from userprofile.models import UserProfile
 # Create your models here.
 
 class Offers(BaseModel):
-    user = models.ForeignKey(AstrologerProfile,models.CASCADE,null=True,blank=True)
+    user = models.ForeignKey(User,models.CASCADE,null=True,blank=True)
     offer_name = models.CharField(max_length=100,null=True,blank=True)
     display_name = models.CharField(max_length=100,null=True,blank=True)
-    offer_name = models.CharField(max_length=100,null=True,blank=True)
     percentage_off = models.IntegerField(null=True,blank=True)
     active = models.BooleanField(default=False)
+    delete = models.BooleanField(default=False)

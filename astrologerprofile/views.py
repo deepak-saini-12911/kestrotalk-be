@@ -279,29 +279,29 @@ class ReviewsAstrologerApiview(APIView):
         serializer.save()
         
         # If the delete field was changed, update the delete_count
-        # if original_delete_value != serializer.validated_data.get('delete', original_delete_value):
-        #     if serializer.validated_data['delete']:
-        #         # Increment the delete_count
-        #         review_instance.delete_count += 1
-        #     else:
-        #         # Decrement the delete_count
-        #         review_instance.delete_count -= 1 if review_instance.delete_count > 0 else 0
-                
-        #     review_instance.save()
-        
-        # Get the count of deleted reviews for the astrologer
-        astrologer_reviews_count = Reviews.objects.filter(
-            astrologer_reviews=review_instance.astrologer_reviews,
-            delete=True
-        ).count()
-        
+        if original_delete_value != serializer.validated_data.get('delete', original_delete_value):
+            astrologer = review_instance.astrologer_reviews  # Get the astrologer of the review
+            
+            # Count the deleted reviews for the specific astrologer
+            deleted_reviews_count = Reviews.objects.filter(
+                astrologer_reviews=astrologer,
+                delete=True
+            ).count()
+            
+            response_data = {
+                'message': 'Review updated successfully',
+                'data': serializer.data,
+                'deleted_reviews_count': deleted_reviews_count
+            }
+            return Response(response_data, status=status.HTTP_200_OK)
+
+        # If the delete field was not changed, return the response without counting the deleted reviews
         response_data = {
             'message': 'Review updated successfully',
-            'data': serializer.data,
-            'astrologer_reviews_count': astrologer_reviews_count
-        }
+            'data': serializer.data
+        }  
         return Response(response_data, status=status.HTTP_200_OK)
-        
+
 
 
 

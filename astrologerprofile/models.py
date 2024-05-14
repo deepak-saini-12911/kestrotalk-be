@@ -82,6 +82,7 @@ class Reviews(BaseModel):
     rating = models.IntegerField(null=True,blank=True)
     reply = models.TextField(null=True, blank=True)  # New field for reply to the review
     delete = models.BooleanField(default=False)
+    delete_count = models.IntegerField(null=True,default=0)
 
   
 
