@@ -11,8 +11,12 @@ class ApiTokenTemp(models.Model):
     
 class DailyPrediction(models.Model):
     daily_prediction = models.JSONField(blank=True,null=True)
-    created_at = models.DateField()
+    created_at = models.DateField(auto_now=True)
     
+class Match(models.Model):
+    match_details = models.JSONField(blank=True, null=True)
+    match_type = models.CharField(max_length=100, blank=True, null=True)
+
 class BirthDetails(models.Model):
     nakshatra = models.JSONField(blank=True, null=True)
     chandra_rasi = models.JSONField(blank=True, null=True)
@@ -22,3 +26,27 @@ class BirthDetails(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     coordinates = models.CharField(max_length=255, null=True, blank=True)
     user = models.ForeignKey(User, on_delete=models.CASCADE, null=True, blank=True)
+
+class ExtHoroscope(models.Model):
+    response = models.JSONField(blank=True, null=True)
+    created_at = models.DateField(auto_now=True)
+
+class PlanetDetails(models.Model):
+    response = models.JSONField(blank=True, null=True)
+    created_at = models.DateField(auto_now=True)
+
+class NakshatraVastu(models.Model):
+    response = models.JSONField(blank=True, null=True)
+    created_at = models.DateField(auto_now=True)
+
+class Numerology(models.Model):
+    response = models.JSONField(blank=True, null=True)
+    created_at = models.DateField(auto_now=True)
+
+class Panchang(models.Model):
+    response = models.JSONField(blank=True, null=True)
+    created_at = models.DateField(auto_now=True)
+
+class PanchangMonthly(models.Model):
+    response = models.JSONField(blank=True, null=True)
+    created_at = models.DateField(auto_now=True)
