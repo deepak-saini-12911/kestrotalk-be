@@ -167,3 +167,88 @@ def panchang(date,tz,time,lat,lon, pangtype):
     response = requests.request("GET", url, headers=headers, data=payload)
     print(response.text)
     return response.json()
+
+def get_lat_long(city, state, country):
+    # Concatenate location string
+    location_str = f"{city}, {state}, {country}"
+
+    # Define the URL for the Nominatim API
+    url = f"https://nominatim.openstreetmap.org/search?format=json&q={location_str}"
+    headers = {"User-Agent": "MyGeolocationApp/1.0"}
+
+    # Make a GET request to the API
+    response = requests.get(url, headers=headers)
+    data = response.json()
+
+    # Extract latitude and longitude from the response
+    if data:
+        lat = data[0]['lat']
+        lon = data[0]['lon']
+        return lat,lon
+    else:
+        return ""
+
+def mangaldosh(dob, tob, lat, lon, tz):
+    dob = dob.replace('-',"%2F")
+    tob = tob.replace(':',"%3A")
+
+    url = f"https://api.vedicastroapi.com/v3-json/dosha/mangal-dosh?dob={dob}&tob={tob}&lat={lat}&lon={lon}&tz={tz}&api_key={api_key}&lang=en"
+
+    payload = {}
+    headers = {}
+
+    response = requests.request("GET", url, headers=headers, data=payload)
+
+    return response.json()
+
+def kaalsarpdosh(dob, tob, lat, lon, tz):
+    dob = dob.replace('-',"%2F")
+    tob = tob.replace(':',"%3A")
+
+    url = f"https://api.vedicastroapi.com/v3-json/dosha/kaalsarp-dosh?dob={dob}&tob={tob}&lat={lat}&lon={lon}&tz={tz}&api_key={api_key}&lang=en"
+
+    payload = {}
+    headers = {}
+
+    response = requests.request("GET", url, headers=headers, data=payload)
+
+    return response.json()
+
+def manglikdosh(dob, tob, lat, lon, tz):
+    dob = dob.replace('-',"%2F")
+    tob = tob.replace(':',"%3A")
+
+    url = f"https://api.vedicastroapi.com/v3-json/dosha/manglik-dosh?dob={dob}&tob={tob}&lat={lat}&lon={lon}&tz={tz}&api_key={api_key}&lang=en"
+
+    payload = {}
+    headers = {}
+
+    response = requests.request("GET", url, headers=headers, data=payload)
+
+    return response.json()
+
+def pitradosh(dob, tob, lat, lon, tz):
+    dob = dob.replace('-',"%2F")
+    tob = tob.replace(':',"%3A")
+
+    url = f"https://api.vedicastroapi.com/v3-json/dosha/pitra-dosh?dob={dob}&tob={tob}&lat={lat}&lon={lon}&tz={tz}&api_key={api_key}&lang=en"
+
+    payload = {}
+    headers = {}
+
+    response = requests.request("GET", url, headers=headers, data=payload)
+
+    return response.json()
+
+def papasamya(dob, tob, lat, lon, tz):
+    dob = dob.replace('-',"%2F")
+    tob = tob.replace(':',"%3A")
+
+    url = f"https://api.vedicastroapi.com/v3-json/dosha/papasamaya?dob={dob}&tob={tob}&lat={lat}&lon={lon}&tz={tz}&api_key={api_key}&lang=en"
+
+    payload = {}
+    headers = {}
+
+    response = requests.request("GET", url, headers=headers, data=payload)
+
+    return response.json()

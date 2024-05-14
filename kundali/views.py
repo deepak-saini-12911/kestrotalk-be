@@ -152,8 +152,10 @@ class NorthMatchApi(APIView):
         return Response(serializer.data, statu=status.HTTP_200_OK)
         
     def post(self, request):
+        boy_lat, boy_lon = get_lat_long(request.data['boy_city'], request.data['boy_state'], request.data['boy_country'])
+        girl_lat, girl_lon = get_lat_long(request.data['girl_city'], request.data['girl_state'], request.data['girl_country'])
 
-        data = match_north(request.data['boy_dob'], request.data['boy_tob'], request.data['boy_tz'], request.data['boy_lat'], request.data['boy_long'], request.data['girl_dob'], request.data['girl_tob'], request.data['girl_tz'], request.data['girl_lat'], request.data['girl_long'], request.data['match_type'].lower())
+        data = match_north(request.data['boy_dob'], request.data['boy_tob'], request.data['boy_tz'], boy_lat, boy_lon, request.data['girl_dob'], request.data['girl_tob'], request.data['girl_tz'], girl_lon, girl_lon, request.data['match_type'].lower())
 
         data = {"match_details":data, "match_type":request.data['match_type']}
         serializer = MatchSerializers(data=data)
@@ -167,7 +169,9 @@ class ExtHoroscopeApi(APIView):
     permission_classes = [IsAuthenticated]
 
     def post(self, request):
-        data = ext_horoscope(request.data['dob'], request.data['tob'], request.data['tz'], request.data['lat'], request.data['lon'])
+        lat, lon = get_lat_long(request.data['city'], request.data['state'], request.data['country'])
+
+        data = ext_horoscope(request.data['dob'], request.data['tob'], request.data['tz'], lat, lon)
 
         serializers = ExtHoroscopeSerializers(data=data)
         if not serializers.is_valid():
@@ -192,7 +196,9 @@ class PlanetDetailsApi(APIView):
     permission_classes = [IsAuthenticated]
 
     def post(self, request):
-        data = ext_horoscope(request.data['dob'], request.data['tob'], request.data['tz'], request.data['lat'], request.data['lon'])
+        lat, lon = get_lat_long(request.data['city'], request.data['state'], request.data['country'])
+
+        data = ext_horoscope(request.data['dob'], request.data['tob'], request.data['tz'], lat, lon)
 
         serializers = PlanetDetailsSerializers(data=data)
         if not serializers.is_valid():
@@ -264,7 +270,9 @@ class PanchangApi(APIView):
     permission_classes = [IsAuthenticated]
     
     def post(self, request):
-        data = panchang(request.data['date'], request.data['tz'], request.data['time'], request.data['lat'], request.data['lon'], "")
+        lat, lon = get_lat_long(request.data['city'], request.data['state'], request.data['country'])
+
+        data = panchang(request.data['date'], request.data['tz'], request.data['time'], lat, lon, "")
         serializers = PanchangSerialziers(data=data)
         if not serializers.is_valid():
             return Response(serializers.errors, status=status.HTTP_400_BAD_REQUEST)
@@ -287,7 +295,9 @@ class PanchangMonthlyApi(APIView):
     permission_classes = [IsAuthenticated]
     
     def post(self, request):
-        data = panchang(request.data['date'], request.data['tz'], request.data['time'], request.data['lat'], request.data['lon'], "monthly")
+        lat, lon = get_lat_long(request.data['city'], request.data['state'], request.data['country'])
+
+        data = panchang(request.data['date'], request.data['tz'], request.data['time'], lat, lon, "monthly")
 
         serializers = PanchangMonthlySerialziers(data=data)
         if not serializers.is_valid():
@@ -304,5 +314,130 @@ class PanchangMonthlyApi(APIView):
         if pk:
             query = PanchangMonthly.objects.get(pk=pk)
             serializer = PanchangMonthlySerialziers(query)
+        
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+class MangalDoshApi(APIView):
+    permission_classes = [AllowAny]
+
+    def post(self, request):
+        lat, lon = get_lat_long(request.data['city'], request.data['state'], request.data['country'])
+        data = mangaldosh(request.data['dob'], request.data['tob'], lat, lon, request.data['tz'])
+
+        serializers = MangalDoshSerialziers(data=data)
+        if not serializers.is_valid():
+            return Response(serializers.errors, status=status.HTTP_400_BAD_REQUEST)
+        
+        serializers.save()
+        return Response(serializers.data, status=status.HTTP_200_OK)
+    
+    def get(self, request):
+        query = MangalDosh.objects.all()
+        serializer = MangalDoshSerialziers(query, many=True)
+
+        pk = request.GET.get('pk')
+        if pk:
+            query = MangalDosh.objects.get(pk=pk)
+            serializer = MangalDoshSerialziers(query)
+        
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+class KaalsarpDoshApi(APIView):
+    permission_classes = [AllowAny]
+
+    def post(self, request):
+        lat, lon = get_lat_long(request.data['city'], request.data['state'], request.data['country'])
+        data = kaalsarpdosh(request.data['dob'], request.data['tob'], lat, lon, request.data['tz'])
+
+        serializers = KaalsarpDoshSerialziers(data=data)
+        if not serializers.is_valid():
+            return Response(serializers.errors, status=status.HTTP_400_BAD_REQUEST)
+        
+        serializers.save()
+        return Response(serializers.data, status=status.HTTP_200_OK)
+    
+    def get(self, request):
+        query = KaalsarpDosh.objects.all()
+        serializer = KaalsarpDoshSerialziers(query, many=True)
+
+        pk = request.GET.get('pk')
+        if pk:
+            query = KaalsarpDosh.objects.get(pk=pk)
+            serializer = KaalsarpDoshSerialziers(query)
+        
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+class ManglikDoshApi(APIView):
+    permission_classes = [AllowAny]
+
+    def post(self, request):
+        lat, lon = get_lat_long(request.data['city'], request.data['state'], request.data['country'])
+        data = manglikdosh(request.data['dob'], request.data['tob'], lat, lon, request.data['tz'])
+
+        serializers = ManglikDoshSerialziers(data=data)
+        if not serializers.is_valid():
+            return Response(serializers.errors, status=status.HTTP_400_BAD_REQUEST)
+        
+        serializers.save()
+        return Response(serializers.data, status=status.HTTP_200_OK)
+    
+    def get(self, request):
+        query = ManglikDosh.objects.all()
+        serializer = ManglikDoshSerialziers(query, many=True)
+
+        pk = request.GET.get('pk')
+        if pk:
+            query = ManglikDosh.objects.get(pk=pk)
+            serializer = ManglikDoshSerialziers(query)
+        
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+class PitraDoshApi(APIView):
+    permission_classes = [AllowAny]
+
+    def post(self, request):
+        lat, lon = get_lat_long(request.data['city'], request.data['state'], request.data['country'])
+        data = pitradosh(request.data['dob'], request.data['tob'], lat, lon, request.data['tz'])
+
+        serializers = PitraDoshSerialziers(data=data)
+        if not serializers.is_valid():
+            return Response(serializers.errors, status=status.HTTP_400_BAD_REQUEST)
+        
+        serializers.save()
+        return Response(serializers.data, status=status.HTTP_200_OK)
+    
+    def get(self, request):
+        query = PitraDosh.objects.all()
+        serializer = PitraDoshSerialziers(query, many=True)
+
+        pk = request.GET.get('pk')
+        if pk:
+            query = PitraDosh.objects.get(pk=pk)
+            serializer = PitraDoshSerialziers(query)
+        
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+class PapasamyaApi(APIView):
+    permission_classes = [AllowAny]
+
+    def post(self, request):
+        lat, lon = get_lat_long(request.data['city'], request.data['state'], request.data['country'])
+        data = papasamya(request.data['dob'], request.data['tob'], lat, lon, request.data['tz'])
+
+        serializers = PapasamyaSerialziers(data=data)
+        if not serializers.is_valid():
+            return Response(serializers.errors, status=status.HTTP_400_BAD_REQUEST)
+        
+        serializers.save()
+        return Response(serializers.data, status=status.HTTP_200_OK)
+    
+    def get(self, request):
+        query = Papasamya.objects.all()
+        serializer = PapasamyaSerialziers(query, many=True)
+
+        pk = request.GET.get('pk')
+        if pk:
+            query = Papasamya.objects.get(pk=pk)
+            serializer = PapasamyaSerialziers(query)
         
         return Response(serializer.data, status=status.HTTP_200_OK)
