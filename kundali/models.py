@@ -50,3 +50,23 @@ class Panchang(models.Model):
 class PanchangMonthly(models.Model):
     response = models.JSONField(blank=True, null=True)
     created_at = models.DateField(auto_now=True)
+
+class MangalDosh(models.Model):
+    response = models.JSONField(blank=True, null=True)
+    created_at = models.DateField(auto_now=True)
+
+class KaalsarpDosh(models.Model):
+    response = models.JSONField(blank=True, null=True)
+    created_at = models.DateField(auto_now=True)
+
+class ManglikDosh(models.Model):
+    response = models.JSONField(blank=True, null=True)
+    created_at = models.DateField(auto_now=True)
+
+class PitraDosh(models.Model):
+    response = models.JSONField(blank=True, null=True)
+    created_at = models.DateField(auto_now=True)
+
+class Papasamya(models.Model):
+    response = models.JSONField(blank=True, null=True)
+    created_at = models.DateField(auto_now=True)

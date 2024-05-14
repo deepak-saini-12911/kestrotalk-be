@@ -59,3 +59,29 @@ class PanchangMonthlySerialziers(serializers.ModelSerializer):
     class Meta:
         model = PanchangMonthly
         fields = "__all__"
+
+class MangalDoshSerialziers(serializers.ModelSerializer):
+    class Meta:
+        model = MangalDosh
+        fields = "__all__"
+
+class KaalsarpDoshSerialziers(serializers.ModelSerializer):
+    class Meta:
+        model = KaalsarpDosh
+        fields = "__all__"
+
+class ManglikDoshSerialziers(serializers.ModelSerializer):
+    class Meta:
+        model = ManglikDosh
+        fields = "__all__"        
+
+class PitraDoshSerialziers(serializers.ModelSerializer):
+    class Meta:
+        model = PitraDosh
+        fields = "__all__"
+
+class PapasamyaSerialziers(serializers.ModelSerializer):
+    class Meta:
+        model = Papasamya
+        fields = "__all__"    
+    
