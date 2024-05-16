@@ -55,6 +55,8 @@ INSTALLED_APPS = [
     'chat',
     'adminPannel',
     'offers',
+    'bank_deatils',
+    'reels'
    
 ]
 

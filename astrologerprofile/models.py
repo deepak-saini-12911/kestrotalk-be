@@ -38,6 +38,7 @@ class AstrologerProfile(BaseModel):
 
     years_of_experience = models.IntegerField(null=True,blank=True)
     charges_per_min = models.IntegerField(null=True,blank=True)
+    charges_per_min_approved = models.BooleanField(default=False)
     #offer_charges_per_min = models.IntegerField(null=True,blank=True)
     language = models.CharField(max_length=100,blank=True)
     specialization = models.CharField(max_length=100,blank=True)
