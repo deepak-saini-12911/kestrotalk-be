@@ -162,7 +162,10 @@ class AstrologerProfileParticularSerializers(serializers.ModelSerializer):
     celebrity = serializers.SerializerMethodField()
     top_choice = serializers.SerializerMethodField()
     rising_star = serializers.SerializerMethodField()
-  
+    price_celebrity = serializers.SerializerMethodField()
+    price_top_choice = serializers.SerializerMethodField()
+    price_rising_star = serializers.SerializerMethodField()
+
     class Meta:
         model = AstrologerProfile
         fields = '__all__'
@@ -192,27 +195,36 @@ class AstrologerProfileParticularSerializers(serializers.ModelSerializer):
         categories = instance.category_names.all()
         return [category.category_name for category in categories]
     
+    def get_price_info(self, instance):
+        top_astrologer = instance.top_astrologer
+        if top_astrologer:
+            price_info = top_astrologer.price
+            return price_info
+        return None
 
     def get_celebrity(self, instance):
-        try:
-            top_astrologer = instance.topastrologer.first()
-            return top_astrologer.celebrity if top_astrologer else False
-        except ObjectDoesNotExist:
-            return False
+        top_astrologer = instance.top_astrologer
+        return top_astrologer.celebrity if top_astrologer else False
 
     def get_top_choice(self, instance):
-        try:
-            top_astrologer = instance.topastrologer.first()
-            return top_astrologer.top_choice if top_astrologer else False
-        except ObjectDoesNotExist:
-            return False
+        top_astrologer = instance.top_astrologer
+        return top_astrologer.top_choice if top_astrologer else False
 
     def get_rising_star(self, instance):
-        try:
-            top_astrologer = instance.topastrologer.first()
-            return top_astrologer.rising_star if top_astrologer else False
-        except ObjectDoesNotExist:
-            return False
-   
+        top_astrologer = instance.top_astrologer
+        return top_astrologer.rising_star if top_astrologer else False
+
+    def get_price_celebrity(self, instance):
+        price_info = self.get_price_info(instance)
+        return price_info.price_celebrity if price_info else None
+
+    def get_price_top_choice(self, instance):
+        price_info = self.get_price_info(instance)
+        return price_info.price_top_choice if price_info else None
+
+    def get_price_rising_star(self, instance):
+        price_info = self.get_price_info(instance)
+        return price_info.price_rising_star if price_info else None
+
 
    

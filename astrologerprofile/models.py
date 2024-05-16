@@ -9,6 +9,21 @@ class Category(BaseModel):
     #     return self.category_name
 
 
+class PriceofStarAstrologer(BaseModel):
+    price_celebrity = models.FloatField(null=True,blank=True)
+    price_top_choice = models.FloatField(null=True,blank=True)
+    price_rising_star = models.FloatField(null=True,blank=True)
+
+class TopAstrologer(BaseModel):
+    user = models.ForeignKey(User,models.CASCADE,null=True,blank=True)
+    price = models.ForeignKey(PriceofStarAstrologer,models.CASCADE,null=True,blank=True)
+    celebrity = models.BooleanField(default=False)
+    top_choice = models.BooleanField(default=False)
+    rising_star = models.BooleanField(default=False)
+    from_date = models.DateField(null=True,blank=True)
+    to_date = models.DateField(null=True,blank=True)
+    payment_done = models.BooleanField(default=False)
+
 
 class AstrologerProfile(BaseModel):
     user = models.ForeignKey(User,models.CASCADE)
@@ -19,9 +34,11 @@ class AstrologerProfile(BaseModel):
     profile_picture2 = models.ImageField(blank=True,null=True)
     profile_picture3 = models.ImageField(blank=True,null=True)
     profile_picture4 = models.ImageField(blank=True,null=True)
+    top_astrologer = models.ForeignKey(TopAstrologer, models.CASCADE, blank=True,null=True)
 
     years_of_experience = models.IntegerField(null=True,blank=True)
     charges_per_min = models.IntegerField(null=True,blank=True)
+    charges_per_min_approved = models.BooleanField(default=False)
     #offer_charges_per_min = models.IntegerField(null=True,blank=True)
     language = models.CharField(max_length=100,blank=True)
     specialization = models.CharField(max_length=100,blank=True)
@@ -58,21 +75,9 @@ class AstrologerProfile(BaseModel):
     website = models.URLField(null=True,blank=True)
    
 
-class PriceofStarAstrologer(BaseModel):
-    price_celebrity = models.FloatField(null=True,blank=True)
-    price_top_choice = models.FloatField(null=True,blank=True)
-    price_rising_star = models.FloatField(null=True,blank=True)
 
-class TopAstrologer(BaseModel):
-    user = models.ForeignKey(User,models.CASCADE,null=True,blank=True)
-    astrologer = models.ForeignKey(AstrologerProfile,models.CASCADE,null=True,blank=True)
-    price = models.ForeignKey(PriceofStarAstrologer,models.CASCADE,null=True,blank=True)
-    celebrity = models.BooleanField(default=False)
-    top_choice = models.BooleanField(default=False)
-    rising_star = models.BooleanField(default=False)
-    from_date = models.DateField(null=True,blank=True)
-    to_date = models.DateField(null=True,blank=True)
-    payment_done = models.BooleanField(default=False)
+
+
    
 
 class Reviews(BaseModel):
