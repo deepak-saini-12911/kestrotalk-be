@@ -1,6 +1,7 @@
 from django.db import models
 from account.models import User,BaseModel
 from userprofile.models import UserProfile
+from django.utils import timezone
 # Create your models here.
 
 class Category(BaseModel):
@@ -23,6 +24,18 @@ class TopAstrologer(BaseModel):
     from_date = models.DateField(null=True,blank=True)
     to_date = models.DateField(null=True,blank=True)
     payment_done = models.BooleanField(default=False)
+
+    def check_and_update_status(self):
+        today = timezone.now().date()
+        if self.to_date and self.to_date < today:
+            if self.celebrity or self.rising_star:
+                self.celebrity = False
+                self.rising_star = False
+                self.save(update_fields=['celebrity', 'rising_star'])
+
+    def save(self, *args, **kwargs):
+        super().save(*args, **kwargs)
+        self.check_and_update_status()
 
 
 class AstrologerProfile(BaseModel):
