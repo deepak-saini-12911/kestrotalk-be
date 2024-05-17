@@ -5,7 +5,7 @@ from .serializer import ApiTokenTempSerializers
 import pytz
 
 zordic = {"Aries":1, "Taurus":2, "Gemini":3, "Cancer":4, "Leo":5, "Virgo":6, "Libra":7, "Scorpio":8, "Sagittarius":9, "Capricorn":10, "Aquarius":11, "Pisces":12}
-api_key = "ce3da56f-f38a-5327-a3f1-d67e941015af"
+api_key = "a999e000-27f6-51a3-a089-36ae592453f3"
 
 def get_auth():
     print("here")
