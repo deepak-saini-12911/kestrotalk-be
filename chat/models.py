@@ -5,12 +5,18 @@ from astrologerprofile.models import AstrologerProfile
 import uuid
 # Create your models here.
 
+class ChatStarted(models.Model):
+    user = models.ForeignKey(UserProfile, on_delete=models.CASCADE, related_name='user_chat')
+    astrologer = models.ForeignKey(AstrologerProfile, on_delete=models.CASCADE, related_name='astrologer_chat')
+    started_at = models.DateTimeField(blank=True, null=True)
+    ended_at = models.DateTimeField(blank=True, null=True)
 
 class Message(models.Model):
     sender = models.ForeignKey(UserProfile, on_delete=models.CASCADE, related_name='sent_messages')
     recipient = models.ForeignKey(AstrologerProfile, on_delete=models.CASCADE, related_name='received_messages')
     content = models.TextField()
     timestamp = models.DateTimeField(auto_now_add=True)
+    chatstart = models.ForeignKey(ChatStarted, on_delete=models.CASCADE, related_name="chat_start")
 
 class Chatroom(models.Model):
     user = models.ForeignKey(UserProfile, on_delete=models.CASCADE, related_name='chats')

@@ -31,8 +31,8 @@ ALLOWED_HOSTS = ['*']
 # Application definition
 
 INSTALLED_APPS = [
-     "daphne",
      'channels',
+    #  "daphne",
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
@@ -70,6 +70,7 @@ MIDDLEWARE = [
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
      'corsheaders.middleware.CorsMiddleware', # add middle ware for the react
+    #  'async_clickjacking_middleware',
 ]
 
 ROOT_URLCONF = 'kestrotalk.urls'
@@ -95,12 +96,14 @@ ASGI_APPLICATION = 'kestrotalk.asgi.application'
 
 CHANNEL_LAYERS = {
     "default": {
-        "BACKEND": "channels.layers.InMemoryChannelLayer"
+        "BACKEND": "channels.layers.InMemoryChannelLayer",
+        'ROUTING': 'chat.routing.channel_routing',
     },
 }
 # Database
 # https://docs.djangoproject.com/en/4.2/ref/settings/#databases
-
+X_FRAME_OPTIONS = 'ALLOWALL'
+XS_SHARING_ALLOWED_METHODS = ['POST','GET','OPTIONS', 'PUT', 'DELETE']
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.sqlite3',
