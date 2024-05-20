@@ -9,10 +9,14 @@ class UserProfileSerializers(serializers.ModelSerializer):
         
     def get_user(self, instance):
         return instance.user.phone_no if instance.user else None
+    
+    def get_user_gender(self, instance):
+        return instance.user.gender if instance.user else None
 
     def to_representation(self, instance):
         response = super().to_representation(instance)
         response['user'] = self.get_user(instance)
+        response['user_gender'] = self.get_user_gender(instance)
         return response
     def create(self, validated_data):
         # Check if a user with the same ID already exists
