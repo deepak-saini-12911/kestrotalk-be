@@ -55,7 +55,7 @@ class ChatConsumer(AsyncWebsocketConsumer):
 
     async def chat_message(self, event):
         message = event['message']
-        user = User.objects.get(phone_no=message['user'])
+        user = User.objects.get(phone_no=message['sender'])
         user_profile = UserProfile.objects.get(user=user)
         wallet = Wallet.objects.get(user_profile=user_profile)
 
@@ -70,7 +70,7 @@ class ChatConsumer(AsyncWebsocketConsumer):
                 {
                     'type': 'chat_message',
                     "message" : {
-                        "user" : message['user'],
+                        "user" : message['sender'],
                         "astrologer":message['astrologer'],
                         "message":"",
                         "error":"Insufficient balance"
@@ -90,7 +90,7 @@ class ChatConsumer(AsyncWebsocketConsumer):
                         {
                             'type': 'chat_message',
                             "message" : {
-                                "user" : message['user'],
+                                "user" : message['sender'],
                                 "astrologer":message['astrologer'],
                                 "message":"",
                                 "error":"Insufficient balance"
@@ -112,7 +112,7 @@ class ChatConsumer(AsyncWebsocketConsumer):
         }))
 
     async def chat_time(self, event):
-        user = User.objects.get(phone_no=message['user'])
+        user = User.objects.get(phone_no=message['sender'])
         user_profile = UserProfile.objects.get(user=user)
         wallet = Wallet.objects.get(user_profile=user_profile)
 
@@ -124,7 +124,7 @@ class ChatConsumer(AsyncWebsocketConsumer):
         minutes = float(wallet.amount)/rate
         await self.send(text_data=json.dumps({
             'time':  {
-                "user" : message['user'],
+                "user" : message['sender'],
                 "time" : minutes
             }
         }))
