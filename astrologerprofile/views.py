@@ -23,6 +23,8 @@ class AstrologerProfileApiview(APIView):
             if pk:
                 data = self.get_object(pk)
                 serializer = AstrologerProfileSerializers(data)
+                serializer.data['phone_no'] = data.phone_no
+
                 return Response(serializer.data)
 
             else:
