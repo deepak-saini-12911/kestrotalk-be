@@ -6,7 +6,7 @@ from account.models import User
 from userprofile.models import UserProfile, Wallet
 from astrologerprofile.models import AstrologerProfile
 from datetime import datetime
-
+from django.utils import timezone
 class ChatConsumer(AsyncWebsocketConsumer):
     user_counts = {}
 
@@ -56,7 +56,7 @@ class ChatConsumer(AsyncWebsocketConsumer):
         user_astro = await self.get_user_by_phone(message['astrologer'])
         astro_profile = await self.get_astrologer_profile(user_astro)
 
-        query = await self.get_chat_started(astro_profile, user_profile)
+        query_exists = await self.get_chat_started(astro_profile, user_profile)
         rate = astro_profile.charges_per_min * 2
         
         if (wallet.amount - rate * 5) < 0:
@@ -74,12 +74,13 @@ class ChatConsumer(AsyncWebsocketConsumer):
             )
             return
         
-        if query.exists():
-            if query.last().ended_at:
+        if query_exists:
+            last_query = await self.get_last_chat_started_instance(astro_profile, user_profile)
+            # last_query = query.last()
+            if last_query.ended_at:
                 qry = await self.create_chat_started(astro_profile, user_profile)
             else:
-                qry = query.last()
-                mins = (datetime.now() - qry.started_at).total_seconds() / 60
+                mins = (timezone.now() - last_query.started_at).total_seconds() / 60
                 if (wallet.amount - rate * mins) == 0:
                     await self.channel_layer.group_send(
                         self.room_group_name,
@@ -93,16 +94,17 @@ class ChatConsumer(AsyncWebsocketConsumer):
                             }
                         }
                     )
-                    await self.end_chat_started(qry)
+                    await self.end_chat_started(last_query)
                     return
-        else:
-            qry = await self.create_chat_started(astro_profile, user_profile)
-
+        # else:
+        qry = await self.create_chat_started(astro_profile, user_profile)
+        print(message)
         await self.save_message(user_profile, astro_profile, message['message'], qry)
 
         await self.send(text_data=json.dumps({
             'message': message
         }))
+
 
     async def chat_time(self, event):
         message = event['message']
@@ -141,7 +143,14 @@ class ChatConsumer(AsyncWebsocketConsumer):
 
     @database_sync_to_async
     def get_chat_started(self, astro_profile, user_profile):
-        return ChatStarted.objects.filter(astrologer=astro_profile, user=user_profile)
+        return ChatStarted.objects.filter(astrologer=astro_profile, user=user_profile).exists()
+
+    @database_sync_to_async
+    def get_last_chat_started_instance(self, astro_profile, user_profile):
+        try:
+            return ChatStarted.objects.filter(astrologer=astro_profile, user=user_profile).latest('started_at')
+        except ChatStarted.DoesNotExist:
+            return None
 
     @database_sync_to_async
     def create_chat_started(self, astro_profile, user_profile):
@@ -154,7 +163,7 @@ class ChatConsumer(AsyncWebsocketConsumer):
 
     @database_sync_to_async
     def save_message(self, sender, recipient, message, chat_start):
-        Message.objects.create(sender=sender, recipient=recipient, message=message, chatstart=chat_start)
+        Message.objects.create(sender=sender, recipient=recipient, content=message, chatstart=chat_start)
 
     @database_sync_to_async
     def update_user_count(self, room_name, count_change):
