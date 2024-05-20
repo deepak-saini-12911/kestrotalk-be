@@ -111,6 +111,24 @@ class ChatConsumer(AsyncWebsocketConsumer):
             'message': message
         }))
 
+    async def chat_time(self, event):
+        user = User.objects.get(phone_no=message['user'])
+        user_profile = UserProfile.objects.get(user=user)
+        wallet = Wallet.objects.get(user_profile=user_profile)
+
+        user_astro = User.objects.get(phone_no=message['astrologer'])
+        astro_profile = AstrologerProfile.objects.get(user=user_astro)
+
+        query = ChatStarted.objects.filter(astrologer=astro_profile, user=user_profile)
+        rate = float(astro_profile.charges_per_min) * 2
+        minutes = float(wallet.amount)/rate
+        await self.send(text_data=json.dumps({
+            'time':  {
+                "user" : message['user'],
+                "time" : minutes
+            }
+        }))
+
     @database_sync_to_async
     def update_user_count(self, room_name, count_change):
         if room_name in self.user_counts:
