@@ -28,6 +28,7 @@ class ChatConsumer(AsyncWebsocketConsumer):
 
     async def disconnect(self, close_code):
         await self.update_user_count(self.room_name, -1)
+        await self.get_charges(self.channel_name)
         await self.channel_layer.group_discard(
             self.room_group_name,
             self.channel_name
@@ -138,6 +139,10 @@ class ChatConsumer(AsyncWebsocketConsumer):
         return Wallet.objects.get(user_profile=user_profile)
 
     @database_sync_to_async
+    def update_wallet(self, wallet, new_amount):
+        return wallet.update(amount=new_amount)
+
+    @database_sync_to_async
     def get_astrologer_profile(self, user):
         return AstrologerProfile.objects.get(user=user)
 
@@ -178,3 +183,21 @@ class ChatConsumer(AsyncWebsocketConsumer):
     @database_sync_to_async
     def get_user_count(self, room_name):
         return self.user_counts.get(room_name, 0)
+
+    @database_sync_to_async
+    def get_charges(self, chat_room):
+        astro = Chatroom.objects.get(room_code=chat_room).user
+        astro_profile = AstrologerProfile.objects.get(user=astro)
+        chat_started = ChatStarted.objects.filter(astrologer=astro_profile).last()
+        mins = (timezone.now() - last_query.started_at).total_seconds() / 60
+        rate = astro_profile.charges_per_min
+        astro_charge = mins*rate
+        user_charges = astro_charge*2
+        astro_wallet = Wallet.objects.filter(astro_profile=astro_profile)
+        new_amount_astro = astro_wallet.amount + astro_charge
+        astro_wallet.update(amount=new_amount_astro)
+
+        user_wallet = Wallet.objects.filter(user_profile=chat_started.user)
+        new_amount_user = user_wallet.amount - user_charges
+        user_wallet.update(amount=new_amount_user)
+        # return 

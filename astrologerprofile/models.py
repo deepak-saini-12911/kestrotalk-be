@@ -102,9 +102,6 @@ class Reviews(BaseModel):
     delete = models.BooleanField(default=False)
     delete_count = models.IntegerField(null=True,default=0)
 
-  
-
-
 class FollowAstrologer(BaseModel):
     astrologer_follow = models.ForeignKey(AstrologerProfile,models.CASCADE,blank=True,null=True)
     user_profile = models.ForeignKey(UserProfile,models.CASCADE,blank=True,null=True)

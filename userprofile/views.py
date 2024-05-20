@@ -8,6 +8,7 @@ from rest_framework.response import Response
 from rest_framework import status
 from django.shortcuts import get_object_or_404
 from django.db.models import Sum
+from astrologerprofile.models import AstrologerProfile
 
 class UserProfileApiview(APIView):
     permission_classes = [AllowAny]
@@ -91,6 +92,80 @@ class WalletApiview(APIView):
 
         # Fetch wallet objects associated with the user profile
         wallets = Wallet.objects.filter(user_profile=user_profile, payment_done=True)
+
+        # Calculate the total amount
+        total_amount = wallets.aggregate(Sum('amount'))['amount__sum'] or 0
+
+        # Serialize the wallet data
+        serializer = WalletSerializers(wallets, many=True)
+
+        # Construct the response data
+        response_data = {
+            'message': 'Wallet data fetched successfully',
+            'total_amount': total_amount,
+            'data': serializer.data
+        }
+
+        return Response(response_data)
+    def post(self, request, format=None):
+        # Get the user profile associated with the current user
+        user_profile = get_object_or_404(UserProfile, user=request.user)
+
+        # Add the user profile to the request data
+        mutable_data = request.data.copy()
+        mutable_data['user_profile'] = user_profile.id
+
+        # Serialize the data and save the wallet amount
+        serializer = WalletSerializers(data=mutable_data)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+
+        # Construct the response data
+        response_data = {
+            'message': 'Amount added successfully',
+            'data': serializer.data
+        }
+
+        return Response(response_data, status=status.HTTP_201_CREATED)
+    
+    # def patch(self, request, pk=None, format=None):
+           
+    #     UserProfile_to_update = UserProfile.objects.get(pk=pk)
+    #     serializer = UserProfileSerializers(UserProfile_to_update, data=request.data, partial=True)
+    #     serializer.is_valid(raise_exception=True)
+    #     serializer.save()
+    #     response_data = {
+    #         'message': 'User Profile updated Successfully',
+    #         'data': serializer.data
+    #     }
+    #     return Response(response_data, status=status.HTTP_200_OK)
+
+        
+    # def delete(self, request, pk, format=None):
+    #     Carrer_to_delete =  UserProfile.objects.get(pk=pk)
+
+    #         # delete the todo
+    #     Carrer_to_delete.delete()
+
+    #     return Response({
+    #         'message': 'User Profile Deleted Successfully'
+    #     })
+
+
+class WalletAstroApiview(APIView):
+    permission_classes = [IsAuthenticated]
+    def get_object(self, pk):
+        try:
+            return Wallet.objects.get(pk=pk)
+        except Wallet.DoesNotExist:
+            raise Http404
+        
+    def get(self, request, format=None):
+        # Get the user profile associated with the current user
+        astro_profile = get_object_or_404(AstrologerProfile, user=request.user)
+
+        # Fetch wallet objects associated with the user profile
+        wallets = Wallet.objects.filter(astro_profile=astro_profile, payment_done=True)
 
         # Calculate the total amount
         total_amount = wallets.aggregate(Sum('amount'))['amount__sum'] or 0
