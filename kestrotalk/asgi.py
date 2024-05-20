@@ -37,13 +37,19 @@ https://docs.djangoproject.com/en/4.2/howto/deployment/asgi/
 # myproject/asgi.py
 
 import os
-from django.core.asgi import get_asgi_application
+import django
 from channels.routing import ProtocolTypeRouter, URLRouter
 from channels.auth import AuthMiddlewareStack
-import chat.routing
+from django.core.asgi import get_asgi_application
 
+# Step 1: Set the default settings module for the 'django' program.
 os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'kestrotalk.settings')
 
+# Step 2: Setup Django
+django.setup()
+import chat.routing
+
+# Step 3: Create the ASGI application
 application = ProtocolTypeRouter({
     "http": get_asgi_application(),
     "websocket": AuthMiddlewareStack(
@@ -52,3 +58,5 @@ application = ProtocolTypeRouter({
         )
     ),
 })
+print("ASGI application configured.")
+

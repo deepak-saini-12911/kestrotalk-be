@@ -97,9 +97,10 @@ ASGI_APPLICATION = 'kestrotalk.asgi.application'
 CHANNEL_LAYERS = {
     "default": {
         "BACKEND": "channels.layers.InMemoryChannelLayer",
-        'ROUTING': 'chat.routing.channel_routing',
     },
 }
+        # 'ROUTING': 'chat.routing.channel_routing',
+
 # Database
 # https://docs.djangoproject.com/en/4.2/ref/settings/#databases
 X_FRAME_OPTIONS = 'ALLOWALL'
