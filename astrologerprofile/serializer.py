@@ -126,6 +126,7 @@ class AstrologerProfileSerializers(serializers.ModelSerializer):
    
 
 
+
 class AstrologerProfileParticularSerializers(serializers.ModelSerializer):
     category_names = serializers.SerializerMethodField()
     celebrity = serializers.SerializerMethodField()
@@ -134,6 +135,7 @@ class AstrologerProfileParticularSerializers(serializers.ModelSerializer):
     price_celebrity = serializers.SerializerMethodField()
     price_top_choice = serializers.SerializerMethodField()
     price_rising_star = serializers.SerializerMethodField()
+    phone_no = serializers.SerializerMethodField()  # Add this line to include phone number
 
     class Meta:
         model = AstrologerProfile
@@ -142,12 +144,19 @@ class AstrologerProfileParticularSerializers(serializers.ModelSerializer):
     def to_representation(self, instance):
         response = super().to_representation(instance)
         response['user'] = self.get_user_name(instance)
+        response['phone_no'] = self.get_phone_no(instance)  # Add this line to include phone number in the response
         return response
 
     def get_user_name(self, instance):
         user = instance.user
         if user:
             return f"{user.first_name} {user.last_name}"
+        return None
+    
+    def get_phone_no(self, instance):
+        user = instance.user
+        if user:
+            return user.phone_no  # Assuming the User model has a phone_number field
         return None
 
     def create(self, validated_data):
