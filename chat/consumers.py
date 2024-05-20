@@ -193,7 +193,7 @@ class ChatConsumer(AsyncWebsocketConsumer):
         rate = astro_profile.charges_per_min
         astro_charge = mins*rate
         user_charges = astro_charge*2
-        astro_wallet = Wallet.objects.filter(astro_profile=astro_profile)
+        astro_wallet = Wallet.objects.filter(user=astro)
         new_amount_astro = astro_wallet.amount + astro_charge
         astro_wallet.update(amount=new_amount_astro)
 

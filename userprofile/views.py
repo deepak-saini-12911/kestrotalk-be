@@ -161,11 +161,8 @@ class WalletAstroApiview(APIView):
             raise Http404
         
     def get(self, request, format=None):
-        # Get the user profile associated with the current user
-        astro_profile = get_object_or_404(AstrologerProfile, user=request.user)
-
         # Fetch wallet objects associated with the user profile
-        wallets = Wallet.objects.filter(astro_profile=astro_profile, payment_done=True)
+        wallets = Wallet.objects.filter(user=request.user)
 
         # Calculate the total amount
         total_amount = wallets.aggregate(Sum('amount'))['amount__sum'] or 0

@@ -1,6 +1,6 @@
 from django.db import models
 from account.models import User,BaseModel
-from astrologerprofile.models import AstrologerProfile
+from account.models import User
 # Create your models here.
 
 class UserProfile(BaseModel):
@@ -19,7 +19,7 @@ class UserProfile(BaseModel):
 
 class Wallet(BaseModel):
     user_profile = models.ForeignKey(UserProfile,models.CASCADE,null=True,blank=True)
-    astro_profile = models.ForeignKey(AstrologerProfile,models.CASCADE,null=True,blank=True)
+    user = models.ForeignKey(User,models.CASCADE,null=True,blank=True)
     payment_done = models.BooleanField(default=False)
     amount = models.IntegerField(default=0,null=True,blank=True)
     amount_finished = models.BooleanField(default=False)
