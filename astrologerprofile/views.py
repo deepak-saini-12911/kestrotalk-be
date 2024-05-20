@@ -23,7 +23,10 @@ class AstrologerProfileApiview(APIView):
             if pk:
                 data = self.get_object(pk)
                 serializer = AstrologerProfileSerializers(data)
-                return Response(serializer.data)
+                data_new = serializer.data.copy() 
+                data_new['phone_no'] = data.user.phone_no
+
+                return Response(data_new)
 
             else:
                 data = AstrologerProfile.objects.filter(is_verified=True).order_by("-created_at")
