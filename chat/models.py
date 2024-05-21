@@ -17,7 +17,13 @@ class Message(models.Model):
     content = models.TextField()
     timestamp = models.DateTimeField(auto_now_add=True)
     chatstart = models.ForeignKey(ChatStarted, on_delete=models.CASCADE, related_name="chat_start")
-
+    msg_from = models.CharField(max_length=100, blank=True, null=True)
+    
 class Chatroom(models.Model):
     user = models.ForeignKey(UserProfile, on_delete=models.CASCADE, related_name='chats')
     room_code = models.CharField(max_length=255,unique=True, default=uuid.uuid4)
+
+class AssignAstro(models.Model):
+    astrologer = models.ForeignKey(AstrologerProfile, on_delete=models.CASCADE, related_name='astrologer_assigned')
+    user = models.ForeignKey(UserProfile, on_delete=models.CASCADE, related_name='user_assigned')
+    accepted = models.BooleanField(default=False)

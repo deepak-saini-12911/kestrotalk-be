@@ -49,6 +49,9 @@ class ChatConsumer(AsyncWebsocketConsumer):
 
     async def chat_message(self, event):
         message = event['message']
+        
+        if "from" in message:
+            message['msg_from'] = message['from']
 
         user = await self.get_user_by_phone(message['sender'])
         user_profile = await self.get_user_profile(user)
@@ -100,7 +103,7 @@ class ChatConsumer(AsyncWebsocketConsumer):
         # else:
         qry = await self.create_chat_started(astro_profile, user_profile)
         print(message)
-        await self.save_message(user_profile, astro_profile, message['message'], qry)
+        await self.save_message(user_profile, astro_profile, message['message'], qry, message['from'])
 
         await self.send(text_data=json.dumps({
             'message': message
@@ -167,8 +170,8 @@ class ChatConsumer(AsyncWebsocketConsumer):
         chat_started.save()
 
     @database_sync_to_async
-    def save_message(self, sender, recipient, message, chat_start):
-        Message.objects.create(sender=sender, recipient=recipient, content=message, chatstart=chat_start)
+    def save_message(self, sender, recipient, message, chat_start, msg_from):
+        Message.objects.create(sender=sender, recipient=recipient, content=message, chatstart=chat_start, msg_from=msg_from)
 
     @database_sync_to_async
     def update_user_count(self, room_name, count_change):

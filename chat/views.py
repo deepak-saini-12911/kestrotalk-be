@@ -1,10 +1,12 @@
 from django.shortcuts import render
 from rest_framework.views import APIView
-
+from rest_framework.permissions import AllowAny,IsAuthenticated
 # Create your views here.
 from rest_framework import generics
 from .models import Message, Chatroom
 from .serializer import MessageSerializer, ChatRoomSerializer
+from userprofile.models import UserProfile, Wallet
+from astrologerprofile.models import AstrologerProfile
 
 class MessageListCreateAPIView(generics.ListCreateAPIView):
     queryset = Message.objects.all()
@@ -35,4 +37,64 @@ class ChatRoomApi(APIView):
         else:
             return Response({"errors":"Please ask an astrologer to start the chat."}, status=status.HTTP_403_FORBIDDEN)
 
+class ChatRoomTimer(APIView):
+    permission_classes = [IsAuthenticated]
+    
+    def get(self, request):
+        user_profile = UserProfile.objects.get(user=request.GET.get("user"))
+        wallet = Wallet.objects.get(user_profile=user_profile)
         
+        astro_profile = request.GET.get("astrologer")
+        astro_profile = AstrologerProfile.objects.get(pk=astro_profile)
+        chat_room = Chatroom.objects.get(user=astro_profile.user).room_code
+
+        rate = astro_profile.charges_per_min * 2
+        mins = wallet.amount/rate
+        response = {
+            "astrologer":astro_profile.user.phone_no,
+            "chat_room":chat_room,
+            "chat_time": mins,
+            "user":user_profile.user.phone_no
+        }
+
+        return Response(response)
+
+class ChatHistoryApi(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        astro_profile = request.GET.get("astrologer")
+        astro_profile = AstrologerProfile.objects.get(pk=astro_profile)
+        
+        user_profile = request.GET.get("user")
+        user_profile = UserProfile.objects.get(pk=user_profile)
+
+        hist = Message.objects.filter(sender=user_profile, recipient=astro_profile)
+        data = MessageSerializer(hist, many=True)
+
+        return Response(data.data)
+
+class AssignAstroApi(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self,request):
+        user_profile = UserProfile.objects.get(user=request.user)
+        serializer = AssignAstroSerializer(data={"user":user_profile, "astrologer":request.data['astrologer']})
+
+        if not serializer.is_valid():
+            return Response(serializer.errors)
+
+        serializer.save()
+
+        return Response(serialier.data)
+
+    def patch(self,request):
+
+        query = AssignAstro.objects.filter(user=request.GET.get('user'),astrologer=request.GET.get('astrologer')).last()
+        if query.accepted:
+            return Response({"data":"Already accepted."})
+        
+        query.accepted = True
+        query.save()
+
+        return Response({"data":"Accepted."})
