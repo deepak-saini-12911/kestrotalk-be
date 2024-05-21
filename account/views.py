@@ -50,6 +50,7 @@ class Register(generics.GenericAPIView):
         response_data = {
             'phone_no': phone_no,
             'message': 'OTP sent successfully and User is registered',
+            'otp':otp,
             'already_exists': already_exists,
            # 'user_type': user_type
         }
