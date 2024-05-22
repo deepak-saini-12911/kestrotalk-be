@@ -4,6 +4,6 @@ from .views import *
 urlpatterns = [
      path('get-chatroom/', ChatRoomApi.as_view(),name="ChatRoomApi"),
      path("room-timer/", ChatRoomTimer.as_view(), name="ChatRoomTimer"),
-     path("chat-history",ChatHistoryApi.as_view(), name="ChatHistory"),
+     path("chat-history/",ChatHistoryApi.as_view(), name="ChatHistory"),
      path("assgin-astrologer/",AssignAstroApi.as_view(), name="AssignAstroApi")
 ]

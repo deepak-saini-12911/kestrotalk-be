@@ -41,7 +41,7 @@ class ChatRoomTimer(APIView):
     permission_classes = [IsAuthenticated]
     
     def get(self, request):
-        user_profile = UserProfile.objects.get(user=request.GET.get("user"))
+        user_profile = UserProfile.objects.get(pk=request.GET.get("user"))
         wallet = Wallet.objects.get(user_profile=user_profile)
         
         astro_profile = request.GET.get("astrologer")
