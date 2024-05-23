@@ -27,20 +27,7 @@ class FollowAstrologerSerializers(serializers.ModelSerializer):
             user = user_profile.user  # Accessing the related User object
             return f"{user.first_name} {user.last_name}" if user.first_name and user.last_name else user.username
         
-class FollowAstrologerUserSerializers(serializers.ModelSerializer):
-    class Meta:
-        model = FollowAstrologer
-        fields = '__all__'
-    def to_representation(self, instance):
-        response = super().to_representation(instance)
-        response['astrologer_name'] = self.get_astrologer_name(instance)
-        return response
 
-    def get_astrologer_name(self, instance):
-        astrologer_profile = instance.astrologer_follow
-        if astrologer_profile:
-            return astrologer_profile.name  # Accessing the name field from the AstrologerProfile
-        return None
     
 class ReviewsSerializers(serializers.ModelSerializer):
     profile_picture = serializers.SerializerMethodField()
@@ -136,6 +123,7 @@ class AstrologerProfileParticularSerializers(serializers.ModelSerializer):
     price_top_choice = serializers.SerializerMethodField()
     price_rising_star = serializers.SerializerMethodField()
     phone_no = serializers.SerializerMethodField()  # Add this line to include phone number
+    is_followed = serializers.SerializerMethodField()
 
     class Meta:
         model = AstrologerProfile
@@ -145,6 +133,7 @@ class AstrologerProfileParticularSerializers(serializers.ModelSerializer):
         response = super().to_representation(instance)
         response['user'] = self.get_user_name(instance)
         response['phone_no'] = self.get_phone_no(instance)  # Add this line to include phone number in the response
+        response['is_followed'] = self.get_is_followed(instance)
         return response
 
     def get_user_name(self, instance):
@@ -158,6 +147,12 @@ class AstrologerProfileParticularSerializers(serializers.ModelSerializer):
         if user:
             return user.phone_no  # Assuming the User model has a phone_number field
         return None
+
+    def get_is_followed(self, instance):
+        user_profile = self.context.get('user_profile')
+        if user_profile:
+            return FollowAstrologer.objects.filter(astrologer_follow=instance, user_profile=user_profile).exists()
+        return False
 
     def create(self, validated_data):
         # Check if a user with the same ID already exists
@@ -206,3 +201,19 @@ class AstrologerProfileParticularSerializers(serializers.ModelSerializer):
 
 
    
+
+class FollowAstrologerUserSerializers(serializers.ModelSerializer):
+    class Meta:
+        model = FollowAstrologer
+        fields = '__all__'
+    def to_representation(self, instance):
+        response = super().to_representation(instance)
+        # response['astrologer_name'] = self.get_astrologer_name(instance)
+        response['astrologer_follow'] = AstrologerProfileSerializers(instance.astrologer_follow).data
+        return response
+
+    # def get_astrologer_name(self, instance):
+    #     astrologer_profile = instance.astrologer_follow
+    #     if astrologer_profile:
+    #         return astrologer_profile.name  # Accessing the name field from the AstrologerProfile
+    #     return None

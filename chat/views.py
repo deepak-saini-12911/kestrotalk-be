@@ -7,7 +7,9 @@ from .models import Message, Chatroom
 from .serializer import MessageSerializer, ChatRoomSerializer
 from userprofile.models import UserProfile, Wallet
 from astrologerprofile.models import AstrologerProfile
-
+from rest_framework.response import Response
+from .serializer import AssignAstro,AssignAstroSerializer
+from rest_framework import status
 class MessageListCreateAPIView(generics.ListCreateAPIView):
     queryset = Message.objects.all()
     serializer_class = MessageSerializer
@@ -86,7 +88,7 @@ class AssignAstroApi(APIView):
 
         serializer.save()
 
-        return Response(serialier.data)
+        return Response(serializer.data)
 
     def patch(self,request):
 
