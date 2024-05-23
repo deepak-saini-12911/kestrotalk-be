@@ -82,7 +82,14 @@ class AssignAstroApi(APIView):
     def post(self,request):
         user_profile = UserProfile.objects.get(user=request.user)
         serializer = AssignAstroSerializer(data={"user":user_profile, "astrologer":request.data['astrologer']})
+        
+        wallet = Wallet.objects.get(user_profile=user_profile)
+        rate = astro_profile.charges_per_min * 2
+        mins = wallet.amount/rate
 
+        if mins<5:
+            return Response({"error":"Please recharge to continue chat."})
+            
         if not serializer.is_valid():
             return Response(serializer.errors)
 
