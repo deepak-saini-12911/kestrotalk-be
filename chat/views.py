@@ -79,6 +79,14 @@ class ChatHistoryApi(APIView):
 class AssignAstroApi(APIView):
     permission_classes = [IsAuthenticated]
 
+    def get(self, request):
+        astro_profile = AstrologerProfile.objects.get(user=request.user)
+        assign_pending = AssignAstro.objects.filter(astrologer=astro_profile, accepted=False)
+
+        serializer = AssignAstroSerializer(assign_pending, many=True)
+
+        return Response(serializer.data)
+
     def post(self,request):
         user_profile = UserProfile.objects.get(user=request.user)
         serializer = AssignAstroSerializer(data={"user":user_profile, "astrologer":request.data['astrologer']})
@@ -89,7 +97,7 @@ class AssignAstroApi(APIView):
 
         if mins<5:
             return Response({"error":"Please recharge to continue chat."})
-            
+
         if not serializer.is_valid():
             return Response(serializer.errors)
 
