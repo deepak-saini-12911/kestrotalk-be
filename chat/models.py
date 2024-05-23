@@ -20,7 +20,7 @@ class Message(models.Model):
     msg_from = models.CharField(max_length=100, blank=True, null=True)
     
 class Chatroom(models.Model):
-    user = models.ForeignKey(UserProfile, on_delete=models.CASCADE, related_name='chats')
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='chats')
     room_code = models.CharField(max_length=255,unique=True, default=uuid.uuid4)
 
 class AssignAstro(models.Model):
