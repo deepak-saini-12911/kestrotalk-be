@@ -3,6 +3,7 @@ from account.models import BaseModel,User
 from userprofile.models import UserProfile
 from astrologerprofile.models import AstrologerProfile
 import uuid
+from django.utils import timezone   
 # Create your models here.
 
 class ChatStarted(models.Model):
@@ -27,3 +28,10 @@ class AssignAstro(models.Model):
     astrologer = models.ForeignKey(AstrologerProfile, on_delete=models.CASCADE, related_name='astrologer_assigned')
     user = models.ForeignKey(UserProfile, on_delete=models.CASCADE, related_name='user_assigned')
     accepted = models.BooleanField(default=False)
+
+class NotificationStore(models.Model):
+    sent_to = models.ForeignKey(User,models.CASCADE,null=True,blank=True)
+    head = models.CharField(max_length=250,null=True,blank=True)
+    message = models.TextField(null=True,blank=True)
+    created_at = models.DateTimeField(default=timezone.now,null=True,blank=True)
+    updated_at = models.DateTimeField(auto_now=True,null=True,blank=True)

@@ -93,6 +93,7 @@ TEMPLATES = [
 
 WSGI_APPLICATION = 'kestrotalk.wsgi.application'
 ASGI_APPLICATION = 'kestrotalk.asgi.application'
+FCM_SERVICE_KEY = os.path.join(os.getcwd(), 'environment', 'kestrotalk.json') 
 
 CHANNEL_LAYERS = {
     "default": {

@@ -1,6 +1,6 @@
-from .serializer import UserSerializers,PasswordResetSerializer,OTPVerificationSerializers
+from .serializer import UserSerializers,PasswordResetSerializer,OTPVerificationSerializers, FCMSerializer
 from rest_framework.response import Response
-from .models import User # import models
+from .models import User, FCMTokens # import models
 from rest_framework.permissions import AllowAny,IsAuthenticated
 from rest_framework import status
 from rest_framework import generics, status
@@ -209,3 +209,38 @@ class PasswordResetAPIView(generics.GenericAPIView):
             return Response({'detail': 'Password reset email has been sent.'}, status=status.HTTP_200_OK)
         else:
             return Response({'detail': 'Failed to send password reset email.'}, status=status.HTTP_400_BAD_REQUEST)
+
+class FCMTokenView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get_object(self, pk):
+        try:
+            return FCMTokens.objects.filter(user__pk=pk)
+        except FCMTokens.DoesNotExist:
+            raise status.HTTP_404_NOT_FOUND
+        
+    def get(self, request,pk=None,format=None):
+        user_id = request.user.pk
+        queryset = self.get_object(user_id)
+        serializer = FCMSerializer(queryset,many=True)
+
+        return Response(serializer.data)
+    
+    def post(self, request):
+        data = request.data.copy()
+        data['user'] = request.user.pk
+
+        serializer = FCMSerializer(data=data)
+        if not serializer.is_valid():
+            return Response(serializer.errors)
+        
+        serializer.save()
+
+        response = Response()
+
+        response.data = {
+            'message': 'Device token saved Successfully',
+            'data': serializer.data
+        }
+
+        return response

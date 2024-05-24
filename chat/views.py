@@ -3,13 +3,16 @@ from rest_framework.views import APIView
 from rest_framework.permissions import AllowAny,IsAuthenticated
 # Create your views here.
 from rest_framework import generics
-from .models import Message, Chatroom
-from .serializer import MessageSerializer, ChatRoomSerializer
+from .models import Message, Chatroom, NotificationStore
+from .serializer import MessageSerializer, ChatRoomSerializer, NotificationStoreSerializer
 from userprofile.models import UserProfile, Wallet
 from astrologerprofile.models import AstrologerProfile
 from rest_framework.response import Response
 from .serializer import AssignAstro,AssignAstroSerializer
 from rest_framework import status
+from .fcm_manager import sendPush
+from account.models import FCMTokens
+
 class MessageListCreateAPIView(generics.ListCreateAPIView):
     queryset = Message.objects.all()
     serializer_class = MessageSerializer
@@ -91,9 +94,21 @@ class AssignAstroApi(APIView):
         user_profile = UserProfile.objects.get(user=request.user)
         serializer = AssignAstroSerializer(data={"user":user_profile, "astrologer":request.data['astrologer']})
         
+        astro_profile = AstrologerProfile.objects.get(pk=request.data['astrologer'])
         wallet = Wallet.objects.get(user_profile=user_profile)
         rate = astro_profile.charges_per_min * 2
         mins = wallet.amount/rate
+
+        token_query = FCMTokens.objects.filter(user=astro_profile.user)
+        fcm_tokens = [i.device_token for i in token_query if i.device_token!=""]
+        notification_data = {"sent_to":astro_profile.name, "head":"New Chat Request", "message":f"{user_profile.full_name} is waiting in queue for you."}
+        notiserializer = NotificationStoreSerializer(data=notification_data)
+        if notiserializer.is_valid():
+            notiserializer.save()
+        try:
+            sendPush(astro_profile.name, f"{user_profile.full_name} is waiting in queue for you.", fcm_tokens)
+        except Exception as e:
+            print("Error while sending push notification",e)
 
         if mins<5:
             return Response({"error":"Please recharge to continue chat."})
@@ -114,4 +129,14 @@ class AssignAstroApi(APIView):
         query.accepted = True
         query.save()
 
+        token_query = FCMTokens.objects.filter(user=query.astrologer.user)
+        fcm_tokens = [i.device_token for i in token_query if i.device_token!=""]
+        notification_data = {"sent_to":query.user.full_name, "head":"New Chat Request", "message":f"Your chat request is accepted by {query.astrologer.name}."}
+        notiserializer = NotificationStoreSerializer(data=notification_data)
+        if notiserializer.is_valid():
+            notiserializer.save()
+        try:
+            sendPush(query.user.full_name, f"Your chat request is accepted by {query.astrologer.name}.", fcm_tokens)
+        except Exception as e:
+            print("Error while sending push notification",e)
         return Response({"data":"Accepted."})

@@ -1,0 +1,13 @@
+{
+  "type": "service_account",
+  "project_id": "kestrotalk",
+  "private_key_id": "da1054514ae5783072dbbb6753cd32f3a7e84a34",
+  "private_key": "-----BEGIN PRIVATE KEY-----\nMIIEvAIBADANBgkqhkiG9w0BAQEFAASCBKYwggSiAgEAAoIBAQCsglzxjxN5SY5d\ni4rWvnpBplVV7dG4cyxWjNz3kzuDtL7hwlh3CIRJrpWPc6W3ILQip0Tml3dZrbFX\nhipGI3CwE75fLpkQRJtWYTV5wvTEbhJkYTQRUqbr2Ieb0DjY9cx4tFYBbsln39Xi\nO40jnI155YIEhuepaVkoBunRmbPJq0hzAMuF9jCfJlZ9ccq9JoRTMnILmJyHefrP\nzWL6Bq562MEqrCYKyqUSrqOHG5QSLbz9/Q7f0oKajIHOk7kCpxwowS43eCRsHgpY\nYyRf6uGAfGuoym56Xj0OoFnPQv2ywsdOmxtv+iyZMJ7jLvgxLV4gcchiC6mSbLzG\nqKUEFtMZAgMBAAECggEADtQn7CXJ3T+q6rSfiyUVekYziK7oO6w+z/PM3MU9tO0Z\nCWv80cKcKH9G4O1mfc7kXSQ2woGbo0xQdb8VLDFIswIHd8QYKTNUjQDPKXfONYJm\nt1U5thF+QsC6q3SjJlc+q9OInxfoXTL6/jbzQ2/mI2fMnNoB2Oiy3sN1XuyQ7VFV\nR5BXuGkY4Wca9Pjw6vKn7frX0ml+Tc102ysQGaP30UQD3kARkKPv1QGWgbiTp0UZ\nympBaCnDpIHRr8y8l431KYy4Gu8LUqEQEUkU1aws3mEJtpKHDx68JlqO9B8ampEs\nfu7oyug5jlvHe3fl4ALrgHBaG1z1NQsKg305Z31kOQKBgQDVIOgOTOy3dskKJ9Q2\neq+7HfNATmtNwjGzY+rar7+/36R7Pjmn1dq8PheS6uXPW2oENikTkAM/YChKeiHV\nuvI7dUqjiACzxB5ZzewQcQGqQ/FRm+Z5F/FQQHlFBM5HEU+r852hx/AFW7lTut26\no9g6/5jbA4TPMk5D4mCq2PE0PQKBgQDPNcH6A2aGsxQBgoo/lSp4kG/8WvBWO4MB\nkhsM8zqeewneh652cwi+uwhIvYP7BkzL0ft6sMx6CsT/7hyqWadwjHqUPn1ncj7e\nTu3En+irKF8EtcoBQs6RjYYn0rN7Xa6t1ZNPuKu5viTM0PWuWCbJC4qguIXILPwp\nHbt5WiqcDQKBgAUH6NJlmHTgNfCqbgT3Mmy9UT+kWj4Upm2wnxuYaHNUCSLrnhrL\nHoWxBYdvSgtyAfele6S9koYNdAYGCgRsjElBBIkFrdaQe5LtHHRq5nopbmnZvz/+\ng7C8ROCPM3tT+kh50K+/83d86cwDLja4pWMHI4mP9LObYWOS1WtTAaaVAoGAVT5H\nU6QsfIOVWl2qpCeodjrtZwK+Vqta5L2HlVdGqUXytHJbCm2ejmCBMvOMJSvdUghL\njZjINfjSPHtnnYkOghW4o93lVzY/uNL9q+MhI7CTDmv+82/ZbTWsmBttLPZIU0lG\ntghB1ULs/rmEKLopEpJF8IKYvtYK0pthsbWvS80CgYAYyMgYzKXlcW5M4qSTgQsl\n6IV4b6BCRQA3+sOJxJ1nHBcFRq/rDJoFeo8ejnoYy0kWBPvUTHiA7up3tMQjpOgI\niHvwLzKpJKLtQFbMBVxUL8Xs/q8HuQHVfNjURINBCyWmP7/GXzia4DirX9cYLfMw\nSn45bdZyUwJih7Kt/eEdmg==\n-----END PRIVATE KEY-----\n",
+  "client_email": "firebase-adminsdk-6hua2@kestrotalk.iam.gserviceaccount.com",
+  "client_id": "101226798073037052807",
+  "auth_uri": "https://accounts.google.com/o/oauth2/auth",
+  "token_uri": "https://oauth2.googleapis.com/token",
+  "auth_provider_x509_cert_url": "https://www.googleapis.com/oauth2/v1/certs",
+  "client_x509_cert_url": "https://www.googleapis.com/robot/v1/metadata/x509/firebase-adminsdk-6hua2%40kestrotalk.iam.gserviceaccount.com",
+  "universe_domain": "googleapis.com"
+}

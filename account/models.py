@@ -43,3 +43,8 @@ class OneTimePassword(BaseModel):
     def is_expired(self):
         return self.expired or (timezone.now() > self.created_at + timezone.timedelta(minutes=2))
 
+
+class FCMTokens(models.Model):
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='user_token')
+    device_token = models.TextField(blank=True)
+    created_at = models.DateTimeField(default=timezone.now, blank=True, null=True)

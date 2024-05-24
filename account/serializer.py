@@ -20,6 +20,10 @@ class OTPVerificationSerializers(serializers.Serializer):
 class PasswordResetSerializer(serializers.Serializer):
     email = serializers.EmailField()
 
+class FCMSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = models.FCMTokens
+        fields = '__all__'
 
 
 
