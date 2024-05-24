@@ -140,3 +140,17 @@ class AssignAstroApi(APIView):
         except Exception as e:
             print("Error while sending push notification",e)
         return Response({"data":"Accepted."})
+
+class ShowNotificationAPIview(APIView):
+    permission_classes = [IsAuthenticated,]
+    def get(self, request, pk=None, format=None):
+        if pk:
+            data = self.get_object(pk)
+            serializer = NotificationStoreSerializer(data)
+            return Response(serializer.data)
+
+        else:
+            data = NotificationStore.objects.filter(sent_to=request.user).order_by('-created_at')
+            serializer = NotificationStoreSerializer(data, many=True)
+
+            return Response(serializer.data)

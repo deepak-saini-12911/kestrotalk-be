@@ -5,5 +5,6 @@ urlpatterns = [
      path('get-chatroom/', ChatRoomApi.as_view(),name="ChatRoomApi"),
      path("room-timer/", ChatRoomTimer.as_view(), name="ChatRoomTimer"),
      path("chat-history/",ChatHistoryApi.as_view(), name="ChatHistory"),
-     path("assgin-astrologer/",AssignAstroApi.as_view(), name="AssignAstroApi")
+     path("assgin-astrologer/",AssignAstroApi.as_view(), name="AssignAstroApi"),
+     path('show-notification/',ShowNotificationAPIview.as_view()),
 ]
