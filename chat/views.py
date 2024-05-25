@@ -3,8 +3,8 @@ from rest_framework.views import APIView
 from rest_framework.permissions import AllowAny,IsAuthenticated
 # Create your views here.
 from rest_framework import generics
-from .models import Message, Chatroom, NotificationStore
-from .serializer import MessageSerializer, ChatRoomSerializer, NotificationStoreSerializer
+from .models import Message, Chatroom, NotificationStore, ChatStarted
+from .serializer import MessageSerializer, ChatRoomSerializer, NotificationStoreSerializer, ChatStartedSerializer
 from userprofile.models import UserProfile, Wallet
 from astrologerprofile.models import AstrologerProfile
 from rest_framework.response import Response
@@ -12,12 +12,14 @@ from .serializer import AssignAstro,AssignAstroSerializer
 from rest_framework import status
 from .fcm_manager import sendPush
 from account.models import FCMTokens
+from agora.views import Agora
 
 class MessageListCreateAPIView(generics.ListCreateAPIView):
     queryset = Message.objects.all()
     serializer_class = MessageSerializer
 
 class ChatRoomApi(APIView):
+    permission_classes = [IsAuthenticated]
     queryset = Chatroom.objects.all()
     serializer_class = ChatRoomSerializer
 
@@ -25,7 +27,7 @@ class ChatRoomApi(APIView):
         if request.user.astrologer:
             chatrooms = Chatroom.objects.filter(user=request.user)
             if len(chatrooms)==0:
-                serializer = ChatRoomSerializer(data={'user':request.user})
+                serializer = ChatRoomSerializer(data={'user':request.user.pk})
                 
                 if serializer.is_valid():
                     serializer.save()
@@ -79,12 +81,24 @@ class ChatHistoryApi(APIView):
 
         return Response(data.data)
 
+class ChatHistoryListApi(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        user_profile = request.GET.get("user")
+        user_profile = UserProfile.objects.get(pk=user_profile)
+
+        chat_list = ChatStarted.objects.filter(user=user_profile)
+        serializer = ChatStartedSerializer(chat_list, many=True)
+
+        return Response(serializer.data)
+
 class AssignAstroApi(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
         astro_profile = AstrologerProfile.objects.get(user=request.user)
-        assign_pending = AssignAstro.objects.filter(astrologer=astro_profile, accepted=False)
+        assign_pending = AssignAstro.objects.filter(astrologer=astro_profile, accepted=False, rejected=False)
 
         serializer = AssignAstroSerializer(assign_pending, many=True)
 
@@ -125,18 +139,20 @@ class AssignAstroApi(APIView):
         query = AssignAstro.objects.filter(user=request.GET.get('user'),astrologer=request.GET.get('astrologer')).last()
         if query.accepted:
             return Response({"data":"Already accepted."})
-        
-        query.accepted = True
+        if request.GET.get['status'].lower()=='accept':
+            query.accepted = True
+        else:
+            query.rejected = True
         query.save()
 
         token_query = FCMTokens.objects.filter(user=query.astrologer.user)
         fcm_tokens = [i.device_token for i in token_query if i.device_token!=""]
-        notification_data = {"sent_to":query.user.full_name, "head":"New Chat Request", "message":f"Your chat request is accepted by {query.astrologer.name}."}
+        notification_data = {"sent_to":query.user.full_name, "head":"New Chat Request", "message":f"Your chat request is {request.GET.get['status']} by {query.astrologer.name}."}
         notiserializer = NotificationStoreSerializer(data=notification_data)
         if notiserializer.is_valid():
             notiserializer.save()
         try:
-            sendPush(query.user.full_name, f"Your chat request is accepted by {query.astrologer.name}.", fcm_tokens)
+            sendPush(query.user.full_name, f"Your chat request is {request.GET.get['status']} by {query.astrologer.name}.", fcm_tokens)
         except Exception as e:
             print("Error while sending push notification",e)
         return Response({"data":"Accepted."})
@@ -153,4 +169,71 @@ class ShowNotificationAPIview(APIView):
             data = NotificationStore.objects.filter(sent_to=request.user).order_by('-created_at')
             serializer = NotificationStoreSerializer(data, many=True)
 
-            return Response(serializer.data)
+            return Response(serializer.data)   
+
+# Define your Django view
+def video_call(request):
+    return Agora.as_view(
+        app_id='1161b67f936f4d2cac80767d4390ecea',
+        channel=request.GET.get('room_code')
+    )(request)
+
+# from .agora_key.RtcTokenBuilder import RtcTokenBuilder, Role_Attendee
+# from pusher import Pusher
+# import os, json, time
+
+# # Instantiate a Pusher Client
+# pusher_client = Pusher(app_id=os.environ.get('PUSHER_APP_ID'),
+#                        key=os.environ.get('PUSHER_KEY'),
+#                        secret=os.environ.get('PUSHER_SECRET'),
+#                        ssl=True,
+#                        cluster=os.environ.get('PUSHER_CLUSTER')
+#                        )
+
+# def pusher_auth(request):
+#     payload = pusher_client.authenticate(
+#         channel=request.POST['channel_name'],
+#         socket_id=request.POST['socket_id'],
+#         custom_data={
+#             'user_id': request.user.id,
+#             'user_info': {
+#                 'id': request.user.id,
+#                 'name': request.user.username
+#             }
+#         })
+#     return Response(payload)
+
+
+# def generate_agora_token(request):
+#     appID = os.environ.get('AGORA_APP_ID')
+#     appCertificate = os.environ.get('AGORA_APP_CERTIFICATE')
+#     channelName = json.loads(request.body.decode(
+#         'utf-8'))['channelName']
+#     userAccount = request.user.username
+#     expireTimeInSeconds = 3600
+#     currentTimestamp = int(time.time())
+#     privilegeExpiredTs = currentTimestamp + expireTimeInSeconds
+
+#     token = RtcTokenBuilder.buildTokenWithAccount(
+#         appID, appCertificate, channelName, userAccount, Role_Attendee, privilegeExpiredTs)
+
+#     return Response({'token': token, 'appID': appID})
+
+
+# def call_user(request):
+#     body = json.loads(request.body.decode('utf-8'))
+
+#     user_to_call = body['user_to_call']
+#     channel_name = body['channel_name']
+#     caller = request.user.id
+
+#     pusher_client.trigger(
+#         'presence-online-channel',
+#         'make-agora-call',
+#         {
+#             'userToCall': user_to_call,
+#             'channelName': channel_name,
+#             'from': caller
+#         }
+#     )
+#     return Response({'message': 'call has been placed'})

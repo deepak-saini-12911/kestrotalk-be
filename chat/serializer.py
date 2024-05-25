@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from .models import Message, Chatroom, AssignAstro, NotificationStore
+from .models import Message, Chatroom, AssignAstro, NotificationStore, ChatStarted
 
 class MessageSerializer(serializers.ModelSerializer):
     class Meta:
@@ -19,4 +19,9 @@ class AssignAstroSerializer(serializers.ModelSerializer):
 class NotificationStoreSerializer(serializers.ModelSerializer):
     class Meta :
         model = NotificationStore
+        fields = '__all__'
+
+class ChatStartedSerializer(serializers.ModelSerializer):
+    class Meta :
+        model = ChatStarted
         fields = '__all__'

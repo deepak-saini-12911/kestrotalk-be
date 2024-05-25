@@ -57,8 +57,8 @@ INSTALLED_APPS = [
     'offers',
     'bank_deatils',
     'reels',
-    'predefinedMessage'
-   
+    'predefinedMessage',
+    'agora',
 ]
 
 MIDDLEWARE = [
