@@ -6,6 +6,7 @@ from rest_framework import generics
 from .models import Message, Chatroom, NotificationStore, ChatStarted
 from .serializer import MessageSerializer, ChatRoomSerializer, NotificationStoreSerializer, ChatStartedSerializer
 from userprofile.models import UserProfile, Wallet
+from userprofile.serializer import UserProfileSerializers
 from astrologerprofile.models import AstrologerProfile
 from rest_framework.response import Response
 from .serializer import AssignAstro,AssignAstroSerializer
@@ -101,6 +102,9 @@ class AssignAstroApi(APIView):
         assign_pending = AssignAstro.objects.filter(astrologer=astro_profile, accepted=False, rejected=False)
 
         serializer = AssignAstroSerializer(assign_pending, many=True)
+        # data = []
+        for i in serializer.data:
+            i['user_details'] = UserProfileSerializers(UserProfile.objects.get(id=i['user'])).data
 
         return Response(serializer.data)
 
@@ -132,6 +136,8 @@ class AssignAstroApi(APIView):
 
         serializer.save()
 
+        serializer.data['astrologer_details'] = AssignAstroSerializer(astro_profile).data
+        
         return Response(serializer.data)
 
     def patch(self,request):
@@ -207,8 +213,10 @@ def pusher_auth(request):
 
 
 def generate_agora_token(request):
-    appID = os.environ.get('AGORA_APP_ID')
-    appCertificate = os.environ.get('AGORA_APP_CERTIFICATE')
+    # appID = os.environ.get('AGORA_APP_ID')
+    appID = '1161b67f936f4d2cac80767d4390ecea'
+    # appCertificate = os.environ.get('AGORA_APP_CERTIFICATE')
+    appCertificate = '76ffd91f108b486bb6cc5d4728fca32a'
     channelName = json.loads(request.body.decode(
         'utf-8'))['channelName']
     userAccount = request.user.username
