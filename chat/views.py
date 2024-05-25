@@ -40,7 +40,7 @@ class ChatRoomApi(APIView):
             if type(data)!=list:
                 data = [data]
             
-            return Response({"chatroom":data}, status=status.HTTP_200_OK)
+            return Response({"chatroom":data[0]}, status=status.HTTP_200_OK)
         else:
             return Response({"errors":"Please ask an astrologer to start the chat."}, status=status.HTTP_403_FORBIDDEN)
 
