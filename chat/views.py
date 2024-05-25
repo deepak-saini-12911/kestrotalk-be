@@ -178,62 +178,64 @@ def video_call(request):
         channel=request.GET.get('room_code')
     )(request)
 
-# from .agora_key.RtcTokenBuilder import RtcTokenBuilder, Role_Attendee
-# from pusher import Pusher
-# import os, json, time
+from .agora_key.RtcTokenBuilder import RtcTokenBuilder, Role_Attendee
+from pusher import Pusher
+import os, json, time
 
 # # Instantiate a Pusher Client
-# pusher_client = Pusher(app_id=os.environ.get('PUSHER_APP_ID'),
-#                        key=os.environ.get('PUSHER_KEY'),
-#                        secret=os.environ.get('PUSHER_SECRET'),
-#                        ssl=True,
-#                        cluster=os.environ.get('PUSHER_CLUSTER')
-#                        )
-
-# def pusher_auth(request):
-#     payload = pusher_client.authenticate(
-#         channel=request.POST['channel_name'],
-#         socket_id=request.POST['socket_id'],
-#         custom_data={
-#             'user_id': request.user.id,
-#             'user_info': {
-#                 'id': request.user.id,
-#                 'name': request.user.username
-#             }
-#         })
-#     return Response(payload)
+pusher_client = Pusher(
+  app_id='1808504',
+  key='18a166f7669d1a5cc331',
+  secret='335f24dd9ff00b3476e3',
+  cluster='ap2',
+  ssl=True
+)
 
 
-# def generate_agora_token(request):
-#     appID = os.environ.get('AGORA_APP_ID')
-#     appCertificate = os.environ.get('AGORA_APP_CERTIFICATE')
-#     channelName = json.loads(request.body.decode(
-#         'utf-8'))['channelName']
-#     userAccount = request.user.username
-#     expireTimeInSeconds = 3600
-#     currentTimestamp = int(time.time())
-#     privilegeExpiredTs = currentTimestamp + expireTimeInSeconds
-
-#     token = RtcTokenBuilder.buildTokenWithAccount(
-#         appID, appCertificate, channelName, userAccount, Role_Attendee, privilegeExpiredTs)
-
-#     return Response({'token': token, 'appID': appID})
+def pusher_auth(request):
+    payload = pusher_client.authenticate(
+        channel=request.POST['channel_name'],
+        socket_id=request.POST['socket_id'],
+        custom_data={
+            'user_id': request.user.id,
+            'user_info': {
+                'id': request.user.id,
+                'name': request.user.username
+            }
+        })
+    return Response(payload)
 
 
-# def call_user(request):
-#     body = json.loads(request.body.decode('utf-8'))
+def generate_agora_token(request):
+    appID = os.environ.get('AGORA_APP_ID')
+    appCertificate = os.environ.get('AGORA_APP_CERTIFICATE')
+    channelName = json.loads(request.body.decode(
+        'utf-8'))['channelName']
+    userAccount = request.user.username
+    expireTimeInSeconds = 3600
+    currentTimestamp = int(time.time())
+    privilegeExpiredTs = currentTimestamp + expireTimeInSeconds
 
-#     user_to_call = body['user_to_call']
-#     channel_name = body['channel_name']
-#     caller = request.user.id
+    token = RtcTokenBuilder.buildTokenWithAccount(
+        appID, appCertificate, channelName, userAccount, Role_Attendee, privilegeExpiredTs)
 
-#     pusher_client.trigger(
-#         'presence-online-channel',
-#         'make-agora-call',
-#         {
-#             'userToCall': user_to_call,
-#             'channelName': channel_name,
-#             'from': caller
-#         }
-#     )
-#     return Response({'message': 'call has been placed'})
+    return Response({'token': token, 'appID': appID})
+
+
+def call_user(request):
+    body = json.loads(request.body.decode('utf-8'))
+
+    user_to_call = body['user_to_call']
+    channel_name = body['channel_name']
+    caller = request.user.id
+
+    pusher_client.trigger(
+        'presence-online-channel',
+        'make-agora-call',
+        {
+            'userToCall': user_to_call,
+            'channelName': channel_name,
+            'from': caller
+        }
+    )
+    return Response({'message': 'call has been placed'})

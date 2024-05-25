@@ -9,5 +9,7 @@ urlpatterns = [
      path("assgin-astrologer/",AssignAstroApi.as_view(), name="AssignAstroApi"),
      path('show-notification/',ShowNotificationAPIview.as_view()),
      path('video_call/', video_call, name='videocall'),
-     # path('pusher/auth/', pusher_auth, name='agora-pusher-auth'),
+     path('pusher/auth/', pusher_auth, name='agora-pusher-auth'),
+     path('token/', generate_agora_token, name='agora-token'),
+     path('call-user/', call_user, name='agora-call-user'),
 ]
