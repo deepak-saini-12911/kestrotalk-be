@@ -3,7 +3,7 @@ from django.utils.translation import gettext_lazy  as _
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 from django.contrib.auth import get_user_model
 from django.contrib.auth.admin import UserAdmin
-from .models import User,OneTimePassword
+from .models import User,OneTimePassword,FCMTokens
 from django.contrib.auth.models import Group
 
 
@@ -31,3 +31,4 @@ admin.site.register(User, customUserAdmin)
 admin.site.unregister(Group)
 
 admin.site.register(OneTimePassword)
+admin.site.register(FCMTokens)

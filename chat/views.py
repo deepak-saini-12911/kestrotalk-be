@@ -8,6 +8,7 @@ from .serializer import MessageSerializer, ChatRoomSerializer, NotificationStore
 from userprofile.models import UserProfile, Wallet
 from userprofile.serializer import UserProfileSerializers
 from astrologerprofile.models import AstrologerProfile
+from astrologerprofile.serializer import AstrologerProfileSerializers
 from rest_framework.response import Response
 from .serializer import AssignAstro,AssignAstroSerializer
 from rest_framework import status
@@ -136,7 +137,7 @@ class AssignAstroApi(APIView):
 
         serializer.save()
 
-        serializer.data['astrologer_details'] = AssignAstroSerializer(astro_profile).data
+        serializer.data['astrologer_details'] = AstrologerProfileSerializers(astro_profile).data
         
         return Response(serializer.data)
 
@@ -145,20 +146,21 @@ class AssignAstroApi(APIView):
         query = AssignAstro.objects.filter(user=request.GET.get('user'),astrologer=request.GET.get('astrologer')).last()
         if query.accepted:
             return Response({"data":"Already accepted."})
-        if request.GET.get['status'].lower()=='accept':
+            
+        if request.GET.get('status').lower()=='accept':
             query.accepted = True
         else:
             query.rejected = True
         query.save()
 
-        token_query = FCMTokens.objects.filter(user=query.astrologer.user)
+        token_query = FCMTokens.objects.filter(user=query.user.user)
         fcm_tokens = [i.device_token for i in token_query if i.device_token!=""]
-        notification_data = {"sent_to":query.user.full_name, "head":"New Chat Request", "message":f"Your chat request is {request.GET.get['status']} by {query.astrologer.name}."}
+        notification_data = {"sent_to":query.user.full_name, "head":"New Chat Request", "message":f"Your chat request is {request.GET.get('status')} by {query.astrologer.name}."}
         notiserializer = NotificationStoreSerializer(data=notification_data)
         if notiserializer.is_valid():
             notiserializer.save()
         try:
-            sendPush(query.user.full_name, f"Your chat request is {request.GET.get['status']} by {query.astrologer.name}.", fcm_tokens)
+            sendPush(query.user.full_name, f"Your chat request is {request.GET.get('status')} by {query.astrologer.name}.", fcm_tokens)
         except Exception as e:
             print("Error while sending push notification",e)
         return Response({"data":"Accepted."})
