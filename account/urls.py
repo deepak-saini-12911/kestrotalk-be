@@ -14,6 +14,6 @@ urlpatterns = [
     path('reset/<uidb64>/<token>/', PasswordResetConfirmView.as_view(), name='password_reset_confirm'),
     path('reset/done/', PasswordResetCompleteView.as_view(), name='password_reset_complete'),
      path('password_reset/', PasswordResetAPIView.as_view(), name='password_reset'),
-     path('fmc-token/', FCMTokenView.as_view(), name='password_reset'),
+     path('fcm-token/', FCMTokenView.as_view(), name='password_reset'),
 
 ]
