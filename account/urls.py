@@ -10,9 +10,9 @@ urlpatterns = [
      path('verify-otp/', OTPVerificationView.as_view(), name='OTPVerificationView'),
      path('resend-otp/', ResendOTPAPIview.as_view(), name='ResendOTPAPIview'),
      path('password_reset/', PasswordResetView.as_view(), name='account_password_reset'),
-    path('password_reset/done/', PasswordResetDoneView.as_view(), name='password_reset_done'),
-    path('reset/<uidb64>/<token>/', PasswordResetConfirmView.as_view(), name='password_reset_confirm'),
-    path('reset/done/', PasswordResetCompleteView.as_view(), name='password_reset_complete'),
+     path('password_reset/done/', PasswordResetDoneView.as_view(), name='password_reset_done'),
+     path('reset/<uidb64>/<token>/', PasswordResetConfirmView.as_view(), name='password_reset_confirm'),
+     path('reset/done/', PasswordResetCompleteView.as_view(), name='password_reset_complete'),
      path('password_reset/', PasswordResetAPIView.as_view(), name='password_reset'),
      path('fcm-token/', FCMTokenView.as_view(), name='password_reset'),
 

@@ -94,6 +94,33 @@ class ChatHistoryListApi(APIView):
 
         return Response(serializer.data)
 
+class AssignAstroCancelApi(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def patch(self,request):
+
+        query = AssignAstro.objects.filter(user=request.GET.get('user'),astrologer=request.GET.get('astrologer'),cancled=False,accepted=False,rejected=False).last()
+        # if query.accepted:
+        #     return Response({"data":"Already accepted."})
+        # if request.GET.get['status'].lower()=='accept':
+        #     query.accepted = True
+        # else:
+        #     query.rejected = True
+        query.cancled = True
+        query.save()
+
+        token_query = FCMTokens.objects.filter(user=query.astrologer.user)
+        fcm_tokens = [i.device_token for i in token_query if i.device_token!=""]
+        notification_data = {"sent_to":query.user.full_name, "head":"Chat Request Cancelled", "message":f"Your chat request is cancelled by {query.user.full_name}."}
+        notiserializer = NotificationStoreSerializer(data=notification_data)
+        if notiserializer.is_valid():
+            notiserializer.save()
+        try:
+            sendPush(query.user.full_name, f"Your chat request is cancelled by {query.user.full_name}.", fcm_tokens)
+        except Exception as e:
+            print("Error while sending push notification",e)
+        return Response({"data":"Cancelled."})
+
 class AssignAstroApi(APIView):
     permission_classes = [IsAuthenticated]
 
@@ -142,7 +169,7 @@ class AssignAstroApi(APIView):
 
     def patch(self,request):
 
-        query = AssignAstro.objects.filter(user=request.GET.get('user'),astrologer=request.GET.get('astrologer')).last()
+        query = AssignAstro.objects.filter(user=request.GET.get('user'),astrologer=request.GET.get('astrologer'),cancled=False,accepted=False,rejected=False).last()
         if query.accepted:
             return Response({"data":"Already accepted."})
         if request.GET.get['status'].lower()=='accept':

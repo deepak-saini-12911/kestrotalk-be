@@ -29,6 +29,7 @@ class AssignAstro(models.Model):
     user = models.ForeignKey(UserProfile, on_delete=models.CASCADE, related_name='user_assigned')
     accepted = models.BooleanField(default=False)
     rejected = models.BooleanField(default=False)
+    cancled = models.BooleanField(default=False)
 
 class NotificationStore(models.Model):
     sent_to = models.ForeignKey(User,models.CASCADE,null=True,blank=True)
