@@ -39,17 +39,20 @@ class ChatConsumer(AsyncWebsocketConsumer):
         message = text_data_json['message']
         
         # Send message to room group
+        if "type" not in text_data_json:
+            text_data_json['type'] = "chat_message"
+
         await self.channel_layer.group_send(
             self.room_group_name,
             {
-                'type': 'chat_message',
+                'type': text_data_json['type'],
                 'message': message
             }
         )
 
     async def chat_message(self, event):
         message = event['message']
-        
+
         if "from" in message:
             message['msg_from'] = message['from']
 
@@ -113,7 +116,7 @@ class ChatConsumer(AsyncWebsocketConsumer):
     async def chat_time(self, event):
         message = event['message']
 
-        user = await self.get_user_by_phone(message['user'])
+        user = await self.get_user_by_phone(message['sender'])
         user_profile = await self.get_user_profile(user)
         wallet = await self.get_wallet(user_profile)
 
@@ -122,10 +125,15 @@ class ChatConsumer(AsyncWebsocketConsumer):
 
         rate = float(astro_profile.charges_per_min) * 2
         minutes = float(wallet.amount) / rate
+
+        last_query = await self.get_last_chat_started_instance(astro_profile, user_profile)
+        used_time = (timezone.now()-last_query.started_at).total_seconds()/60
+        left_minutes = int(minutes) - int(used_time)
         await self.send(text_data=json.dumps({
-            'time': {
-                'user': message['user'],
-                'time': minutes
+            'type': 'chat_time',
+            'message': {
+                'sender': message['sender'],
+                'time': left_minutes
             }
         }))
 
@@ -156,7 +164,7 @@ class ChatConsumer(AsyncWebsocketConsumer):
     @database_sync_to_async
     def get_last_chat_started_instance(self, astro_profile, user_profile):
         try:
-            return ChatStarted.objects.filter(astrologer=astro_profile, user=user_profile).latest('started_at')
+            return ChatStarted.objects.filter(astrologer=astro_profile, user=user_profile, ended_at=None).latest('started_at')
         except ChatStarted.DoesNotExist:
             return None
 
