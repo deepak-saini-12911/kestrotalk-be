@@ -12,6 +12,12 @@ class ChatStarted(models.Model):
     started_at = models.DateTimeField(blank=True, null=True)
     ended_at = models.DateTimeField(blank=True, null=True)
 
+class CallStarted(models.Model):
+    user = models.ForeignKey(UserProfile, on_delete=models.CASCADE, related_name='user_call')
+    astrologer = models.ForeignKey(AstrologerProfile, on_delete=models.CASCADE, related_name='astrologer_call')
+    started_at = models.DateTimeField(blank=True, null=True)
+    ended_at = models.DateTimeField(blank=True, null=True)
+
 class Message(models.Model):
     sender = models.ForeignKey(UserProfile, on_delete=models.CASCADE, related_name='sent_messages')
     recipient = models.ForeignKey(AstrologerProfile, on_delete=models.CASCADE, related_name='received_messages')
@@ -30,6 +36,7 @@ class AssignAstro(models.Model):
     accepted = models.BooleanField(default=False)
     rejected = models.BooleanField(default=False)
     cancled = models.BooleanField(default=False)
+    request_for = models.CharField(max_length=100, null=True, blank=True)
 
 class NotificationStore(models.Model):
     sent_to = models.ForeignKey(User,models.CASCADE,null=True,blank=True)

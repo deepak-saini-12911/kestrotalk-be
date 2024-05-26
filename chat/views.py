@@ -3,8 +3,8 @@ from rest_framework.views import APIView
 from rest_framework.permissions import AllowAny,IsAuthenticated
 # Create your views here.
 from rest_framework import generics
-from .models import Message, Chatroom, NotificationStore, ChatStarted
-from .serializer import MessageSerializer, ChatRoomSerializer, NotificationStoreSerializer, ChatStartedSerializer
+from .models import Message, Chatroom, NotificationStore, ChatStarted, CallStarted
+from .serializer import MessageSerializer, ChatRoomSerializer, NotificationStoreSerializer, ChatStartedSerializer, CallStartedSerializer
 from userprofile.models import UserProfile, Wallet
 from userprofile.serializer import UserProfileSerializers
 from astrologerprofile.models import AstrologerProfile
@@ -15,6 +15,7 @@ from rest_framework import status
 from .fcm_manager import sendPush
 from account.models import FCMTokens
 from agora.views import Agora
+from django.utils import timezone   
 
 class MessageListCreateAPIView(generics.ListCreateAPIView):
     queryset = Message.objects.all()
@@ -138,7 +139,12 @@ class AssignAstroApi(APIView):
 
     def post(self,request):
         user_profile = UserProfile.objects.get(user=request.user)
-        serializer = AssignAstroSerializer(data={"user":user_profile, "astrologer":request.data['astrologer']})
+        if "request_for" not in request.data:
+            request_for = "chat"
+        else:
+            request_for = "call"
+
+        serializer = AssignAstroSerializer(data={"user":user_profile, "astrologer":request.data['astrologer'], "request_for":request_for})
         
         astro_profile = AstrologerProfile.objects.get(pk=request.data['astrologer'])
         wallet = Wallet.objects.get(user_profile=user_profile)
@@ -147,12 +153,12 @@ class AssignAstroApi(APIView):
 
         token_query = FCMTokens.objects.filter(user=astro_profile.user)
         fcm_tokens = [i.device_token for i in token_query if i.device_token!=""]
-        notification_data = {"sent_to":astro_profile.name, "head":"New Chat Request", "message":f"{user_profile.full_name} is waiting in queue for you."}
+        notification_data = {"sent_to":astro_profile.name, "head":"New Chat Request", "message":f"{user_profile.full_name} is waiting in queue for you. With request for {request_for}"}
         notiserializer = NotificationStoreSerializer(data=notification_data)
         if notiserializer.is_valid():
             notiserializer.save()
         try:
-            sendPush(astro_profile.name, f"{user_profile.full_name} is waiting in queue for you.", fcm_tokens)
+            sendPush(astro_profile.name, f"{user_profile.full_name} is waiting in queue for you. With request for {request_for}", fcm_tokens)
         except Exception as e:
             print("Error while sending push notification",e)
 
@@ -226,53 +232,119 @@ pusher_client = Pusher(
   ssl=True
 )
 
+class PusherAuth(APIView):
+    permission_classes = [IsAuthenticated]
+    
+    def post(self, request):
+        payload = pusher_client.authenticate(
+            channel=request.POST['channel_name'],
+            socket_id=request.POST['socket_id'],
+            custom_data={
+                'user_id': request.user.id,
+                'user_info': {
+                    'id': request.user.id,
+                    'name': request.user.username
+                }
+            })
+        return Response(payload)
 
-def pusher_auth(request):
-    payload = pusher_client.authenticate(
-        channel=request.POST['channel_name'],
-        socket_id=request.POST['socket_id'],
-        custom_data={
-            'user_id': request.user.id,
-            'user_info': {
-                'id': request.user.id,
-                'name': request.user.username
+class GenerateAgoraToken(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        # appID = os.environ.get('AGORA_APP_ID')
+        appID = '1161b67f936f4d2cac80767d4390ecea'
+        # appCertificate = os.environ.get('AGORA_APP_CERTIFICATE')
+        appCertificate = '76ffd91f108b486bb6cc5d4728fca32a'
+        # channelName = json.loads(request.body.decode(
+        #     'utf-8'))['channelName']
+        channelName = request.data['channelName']
+        userAccount = request.user.phone_no
+        expireTimeInSeconds = 3600
+        currentTimestamp = int(time.time())
+        privilegeExpiredTs = currentTimestamp + expireTimeInSeconds
+
+        token = RtcTokenBuilder.buildTokenWithAccount(
+            appID, appCertificate, channelName, userAccount, Role_Attendee, privilegeExpiredTs)
+
+        return Response({'token': token, 'appID': appID})
+
+
+class CallUserAPI(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self,request):
+        # body = json.loads(request.body.decode('utf-8'))
+        body = request.data.copy()
+        user_to_call = body['user_to_call']
+        channel_name = body['channel_name']
+        caller = request.user.id
+
+        pusher_client.trigger(
+            'presence-online-channel',
+            'make-agora-call',
+            {
+                'userToCall': user_to_call,
+                'channelName': channel_name,
+                'from': caller
             }
-        })
-    return Response(payload)
+        )
+        return Response({'message': 'call has been placed'})
+
+class CallStartAPI(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        user = User.objects.get(phone_no=request.data['user'])
+        user_profile = UserProfile.objects.get(user=user)
+
+        astro = User.objects.get(phone_no=request.data['astrologer'])
+        astro_profile = AstrologerProfile.objects.get(user=astro)
+
+        serializer = CallStartedSerializer(data = {"user":user_profile,"astrologer":astro_profile, "started_at":timezone.now()})
+        
+        if not serializer.is_valid():
+            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+        
+        serializer.save()
+        return Response(serializer.data, status=status.HTTP_201_CREATED)
+    
+    def patch(self, request):
+        user = User.objects.get(phone_no=request.data['user'])
+        user_profile = UserProfile.objects.get(user=user)
+
+        astro = User.objects.get(phone_no=request.data['astrologer'])
+        astro_profile = AstrologerProfile.objects.get(user=astro)
+
+        query = CallStarted.objects.get(user=user_profile, astrologer=astro_profile, ended_at=None)
+
+        serializer = CallStartedSerializer(query, {"ended_at":timezone.now()})
+
+        if not serializer.is_valid():
+            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+        
+        serializer.save()
+        return Response(serializer.data, status=status.HTTP_201_CREATED)
 
 
-def generate_agora_token(request):
-    # appID = os.environ.get('AGORA_APP_ID')
-    appID = '1161b67f936f4d2cac80767d4390ecea'
-    # appCertificate = os.environ.get('AGORA_APP_CERTIFICATE')
-    appCertificate = '76ffd91f108b486bb6cc5d4728fca32a'
-    channelName = json.loads(request.body.decode(
-        'utf-8'))['channelName']
-    userAccount = request.user.username
-    expireTimeInSeconds = 3600
-    currentTimestamp = int(time.time())
-    privilegeExpiredTs = currentTimestamp + expireTimeInSeconds
+class DeductBalance(APIView):
+    permission_classes = [IsAuthenticated]
 
-    token = RtcTokenBuilder.buildTokenWithAccount(
-        appID, appCertificate, channelName, userAccount, Role_Attendee, privilegeExpiredTs)
+    def post(self, request):
+        astro = User.objects.get(phone_no=request.data['astrologer'])
+        astro_profile = AstrologerProfile.objects.get(user=astro)
 
-    return Response({'token': token, 'appID': appID})
+        call_started = CallStarted.objects.filter(astrologer=astro_profile, ended_at=True).last()
+        mins = (timezone.now() - last_query.started_at).total_seconds() / 60
+        rate = astro_profile.charges_per_min
+        astro_charge = mins*rate
+        user_charges = astro_charge*2
+        astro_wallet = Wallet.objects.filter(user=astro)
+        new_amount_astro = astro_wallet.amount + astro_charge
+        astro_wallet.update(amount=new_amount_astro)
 
+        user_wallet = Wallet.objects.filter(user_profile=call_started.user)
+        new_amount_user = user_wallet.amount - user_charges
+        user_wallet.update(amount=new_amount_user)
 
-def call_user(request):
-    body = json.loads(request.body.decode('utf-8'))
-
-    user_to_call = body['user_to_call']
-    channel_name = body['channel_name']
-    caller = request.user.id
-
-    pusher_client.trigger(
-        'presence-online-channel',
-        'make-agora-call',
-        {
-            'userToCall': user_to_call,
-            'channelName': channel_name,
-            'from': caller
-        }
-    )
-    return Response({'message': 'call has been placed'})
+        return Response({"message":f"Called ended, Balance of Rs. {user_charges} has been deducted from your wallet."}, status=status.HTTP_201_CREATED)
