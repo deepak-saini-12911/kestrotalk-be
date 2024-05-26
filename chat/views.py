@@ -127,7 +127,7 @@ class AssignAstroApi(APIView):
 
     def get(self, request):
         astro_profile = AstrologerProfile.objects.get(user=request.user)
-        assign_pending = AssignAstro.objects.filter(astrologer=astro_profile, accepted=False, rejected=False)
+        assign_pending = AssignAstro.objects.filter(astrologer=astro_profile, accepted=False, rejected=False, cancled=False)
 
         serializer = AssignAstroSerializer(assign_pending, many=True)
         # data = []
