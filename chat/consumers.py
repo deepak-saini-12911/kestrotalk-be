@@ -1,7 +1,7 @@
 import json
 from channels.generic.websocket import AsyncWebsocketConsumer
 from channels.db import database_sync_to_async
-from .models import Message, ChatStarted
+from .models import Message, ChatStarted, Chatroom
 from account.models import User
 from userprofile.models import UserProfile, Wallet
 from astrologerprofile.models import AstrologerProfile
@@ -28,10 +28,10 @@ class ChatConsumer(AsyncWebsocketConsumer):
 
     async def disconnect(self, close_code):
         await self.update_user_count(self.room_name, -1)
-        await self.get_charges(self.channel_name)
+        await self.get_charges(self.room_name)
         await self.channel_layer.group_discard(
             self.room_group_name,
-            self.channel_name
+            self.room_name
         )
 
     async def receive(self, text_data):
@@ -56,6 +56,7 @@ class ChatConsumer(AsyncWebsocketConsumer):
         if "from" in message:
             message['msg_from'] = message['from']
 
+        print(message)
         user = await self.get_user_by_phone(message['sender'])
         user_profile = await self.get_user_profile(user)
         wallet = await self.get_wallet(user_profile)
@@ -65,52 +66,62 @@ class ChatConsumer(AsyncWebsocketConsumer):
 
         query_exists = await self.get_chat_started(astro_profile, user_profile)
         rate = astro_profile.charges_per_min * 2
-        
+        print("wallet", (wallet.amount - rate * 5))
         if (wallet.amount - rate * 5) < 0:
-            await self.channel_layer.group_send(
-                self.room_group_name,
-                {
-                    'type': 'chat_message',
-                    'message': {
-                        'user': message['sender'],
-                        'astrologer': message['astrologer'],
-                        'message': '',
-                        'error': 'Insufficient balance'
-                    }
-                }
-            )
+            # await self.channel_layer.group_send(
+            #     self.room_group_name,
+            #     {
+            #         'type': 'chat_insufficient',
+            #         'message': {
+            #             'sender': message['sender'],
+            #             'astrologer': message['astrologer'],
+            #             'message': '',
+            #             'error': 'Insufficient balance'
+            #         }
+            #     }
+            # )
+            await self.disconnect(close_code=1000)
             return
-        
+
         if query_exists:
             last_query = await self.get_last_chat_started_instance(astro_profile, user_profile)
             # last_query = query.last()
-            if last_query.ended_at:
-                qry = await self.create_chat_started(astro_profile, user_profile)
+            # if last_query.ended_at:
+            #     qry = await self.create_chat_started(astro_profile, user_profile)
+            # else:
+            mins = (timezone.now() - last_query.started_at).total_seconds() / 60
+            print(mins)
+            if (wallet.amount - rate * mins) <= 0:
+                # await self.self.send(text_data=
+                #     {
+                #         'type': 'chat_insufficient',
+                #         'message': {
+                #             'sender': message['sender'],
+                #             'astrologer': message['astrologer'],
+                #             'message': '',
+                #             'error': 'Insufficient balance'
+                #         }
+                #     }
+                # )
+                await self.disconnect(close_code=1000)
+                await self.end_chat_started(last_query)
+                return
             else:
-                mins = (timezone.now() - last_query.started_at).total_seconds() / 60
-                if (wallet.amount - rate * mins) == 0:
-                    await self.channel_layer.group_send(
-                        self.room_group_name,
-                        {
-                            'type': 'chat_message',
-                            'message': {
-                                'user': message['sender'],
-                                'astrologer': message['astrologer'],
-                                'message': '',
-                                'error': 'Insufficient balance'
-                            }
-                        }
-                    )
-                    await self.end_chat_started(last_query)
-                    return
-        # else:
-        qry = await self.create_chat_started(astro_profile, user_profile)
-        print(message)
-        await self.save_message(user_profile, astro_profile, message['message'], qry, message['from'])
+                qry = await self.create_chat_started(astro_profile, user_profile)
+                print(message)
+                await self.save_message(user_profile, astro_profile, message['message'], qry, message['from'])
 
-        await self.send(text_data=json.dumps({
-            'message': message
-        }))
+                await self.send(text_data=json.dumps({
+                    'message': message
+                }))
+        else:
+            qry = await self.create_chat_started(astro_profile, user_profile)
+            print(message)
+            await self.save_message(user_profile, astro_profile, message['message'], qry, message['from'])
+
+            await self.send(text_data=json.dumps({
+                'message': message
+            }))
 
 
     async def chat_time(self, event):
@@ -159,7 +170,7 @@ class ChatConsumer(AsyncWebsocketConsumer):
 
     @database_sync_to_async
     def get_chat_started(self, astro_profile, user_profile):
-        return ChatStarted.objects.filter(astrologer=astro_profile, user=user_profile).exists()
+        return ChatStarted.objects.filter(astrologer=astro_profile, user=user_profile, ended_at=None).exists()
 
     @database_sync_to_async
     def get_last_chat_started_instance(self, astro_profile, user_profile):
@@ -197,18 +208,23 @@ class ChatConsumer(AsyncWebsocketConsumer):
 
     @database_sync_to_async
     def get_charges(self, chat_room):
+        chat_room = chat_room[:8]+"-"+chat_room[8:12]+"-"+chat_room[12:16]+"-"+chat_room[16:20]+"-"+chat_room[20:]
         astro = Chatroom.objects.get(room_code=chat_room).user
         astro_profile = AstrologerProfile.objects.get(user=astro)
         chat_started = ChatStarted.objects.filter(astrologer=astro_profile).last()
+        last_query = ChatStarted.objects.filter(astrologer=astro_profile, user=chat_started.user, ended_at=None).latest('started_at')
         mins = (timezone.now() - last_query.started_at).total_seconds() / 60
         rate = astro_profile.charges_per_min
         astro_charge = mins*rate
         user_charges = astro_charge*2
-        astro_wallet = Wallet.objects.filter(user=astro)
+        astro_wallet = Wallet.objects.get(user=astro, user_profile=None)
         new_amount_astro = astro_wallet.amount + astro_charge
-        astro_wallet.update(amount=new_amount_astro)
+        astro_wallet.amount=new_amount_astro
+        astro_wallet.save()
 
-        user_wallet = Wallet.objects.filter(user_profile=chat_started.user)
+        user_wallet = Wallet.objects.get(user_profile=chat_started.user)
         new_amount_user = user_wallet.amount - user_charges
-        user_wallet.update(amount=new_amount_user)
-        # return 
+        user_wallet.amount=new_amount_user
+        user_wallet.save()
+
+        return 
