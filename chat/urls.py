@@ -7,7 +7,7 @@ urlpatterns = [
      path("chat-history/",ChatHistoryApi.as_view(), name="ChatHistory"),
      path("chat-history-list/",ChatHistoryListApi.as_view(), name="ChatHistory"),
      path("assgin-astrologer/",AssignAstroApi.as_view(), name="AssignAstroApi"),
-     path("cancel-request/",AssignAstroApi.as_view(), name="AssignAstroApi"),
+     path("cancel-request/",AssignAstroCancelApi.as_view(), name="AssignAstroApi"),
      path('show-notification/',ShowNotificationAPIview.as_view()),
      path('video_call/', video_call, name='videocall'),
      path('pusher/auth/', pusher_auth, name='agora-pusher-auth'),
