@@ -129,6 +129,7 @@ class ChatConsumer(AsyncWebsocketConsumer):
 
         user = await self.get_user_by_phone(message['sender'])
         user_profile = await self.get_user_profile(user)
+        # print(user_profile)
         wallet = await self.get_wallet(user_profile)
 
         user_astro = await self.get_user_by_phone(message['astrologer'])
@@ -138,6 +139,9 @@ class ChatConsumer(AsyncWebsocketConsumer):
         minutes = float(wallet.amount) / rate
 
         last_query = await self.get_last_chat_started_instance(astro_profile, user_profile)
+        if not last_query:
+            last_query = await self.create_chat_started(astro_profile, user_profile)
+        # print(last_query.started_at)
         used_time = (timezone.now()-last_query.started_at).total_seconds()/60
         left_minutes = int(minutes) - int(used_time)
         await self.send(text_data=json.dumps({
@@ -216,6 +220,7 @@ class ChatConsumer(AsyncWebsocketConsumer):
         mins = (timezone.now() - last_query.started_at).total_seconds() / 60
         last_query.ended_at = timezone.now()
         last_query.save()
+        
         rate = astro_profile.charges_per_min
         astro_charge = mins*rate
         user_charges = astro_charge*2
