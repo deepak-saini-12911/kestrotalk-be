@@ -100,6 +100,21 @@ class ChatHistoryListApi(APIView):
 
         return Response(serializer.data)
 
+class CallHistoryListApi(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        user_profile = request.GET.get("user")
+        astro_profile = request.GET.get("astrologer")
+        if user_profile:
+            user_profile = UserProfile.objects.get(pk=user_profile)
+            call_list = CallStarted.objects.filter(user=user_profile)
+        else:
+            astro_profile = AstrologerProfile.objects.get(pk=astro_profile)
+            call_list = CallStarted.objects.filter(astrologer=astro_profile)
+        serializer = CallStartedSerializer(call_list, many=True)
+
+        return Response(serializer.data)
 class AssignAstroCancelApi(APIView):
     permission_classes = [IsAuthenticated]
 
