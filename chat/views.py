@@ -290,7 +290,7 @@ class GenerateAgoraToken(APIView):
         temp_token = TempCallToken.objects.filter(chatroom=chatroom)
         if len(temp_token)>0:
             temp_token = temp_token.last()
-            if (temp_token.created_at-timezone.now()).total_seconds >= 3600:
+            if (temp_token.created_at-timezone.now()).total_seconds() >= 3600:
                 temp_token.delete()
                 serializer = TempCallTokenSerializer(data={"chatroom":chatroom.id, "call_token":token})
                 if not serializer.is_valid():
@@ -298,7 +298,11 @@ class GenerateAgoraToken(APIView):
                 serializer.save()
             else:
                 token = temp_token.call_token
-                
+        else:
+            serializer = TempCallTokenSerializer(data={"chatroom":chatroom.id, "call_token":token})
+            if not serializer.is_valid():
+                return Response({"error":serializer.errors}, status=status.HTTP_400_BAD_REQUEST)
+            serializer.save()        
         return Response({'token': token, 'appID': appID})
 
 
