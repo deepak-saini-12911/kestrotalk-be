@@ -3,8 +3,8 @@ from rest_framework.views import APIView
 from rest_framework.permissions import AllowAny,IsAuthenticated
 # Create your views here.
 from rest_framework import generics
-from .models import Message, Chatroom, NotificationStore, ChatStarted, CallStarted
-from .serializer import MessageSerializer, ChatRoomSerializer, NotificationStoreSerializer, ChatStartedSerializer, CallStartedSerializer
+from .models import Message, Chatroom, NotificationStore, ChatStarted, CallStarted, TempCallToken
+from .serializer import MessageSerializer, ChatRoomSerializer, NotificationStoreSerializer, ChatStartedSerializer, CallStartedSerializer, TempCallTokenSerializer
 from userprofile.models import UserProfile, Wallet
 from userprofile.serializer import UserProfileSerializers
 from astrologerprofile.models import AstrologerProfile
@@ -285,7 +285,20 @@ class GenerateAgoraToken(APIView):
 
         token = RtcTokenBuilder.buildTokenWithAccount(
             appID, appCertificate, channelName, userAccount, Role_Attendee, privilegeExpiredTs)
-
+        chat_room = channelName[:8]+"-"+channelName[8:12]+"-"+channelName[12:16]+"-"+channelName[16:20]+"-"+channelName[20:]
+        chatroom = Chatroom.objects.get(room_code=chat_room)
+        temp_token = TempCallToken.objects.filter(chatroom=chatroom)
+        if len(temp_token)>0:
+            temp_token = temp_token.last()
+            if (temp_token.created_at-timezone.now()).total_seconds >= 3600:
+                temp_token.delete()
+                serializer = TempCallTokenSerializer(data={"chatroom":chatroom.id, "call_token":token})
+                if not serializer.is_valid():
+                    return Response({"error":serializer.errors}, status=status.HTTP_400_BAD_REQUEST)
+                serializer.save()
+            else:
+                token = temp_token.call_token
+                
         return Response({'token': token, 'appID': appID})
 
 
