@@ -2,7 +2,6 @@ import os
 import sys
 from collections import OrderedDict
 
-sys.path.append(os.path.join(os.path.dirname(__file__), '../src'))
 from .AccessToken import *
 
 Role_Attendee = 0 # depreated, same as publisher

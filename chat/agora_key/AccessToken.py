@@ -3,7 +3,7 @@ from hashlib import sha256
 import base64
 import struct
 from zlib import crc32
-import random
+import secrets
 import time
 from collections import OrderedDict
 
@@ -38,15 +38,15 @@ def packString(string):
 
 
 def packMap(m):
-    ret = packUint16(len(m.items()))
-    for k, v in m.items():
+    ret = packUint16(len(list(m.items())))
+    for k, v in list(m.items()):
         ret += packUint16(k) + packString(v)
     return ret
 
 
 def packMapUint32(m):
-    ret = packUint16(len(m.items()))
-    for k, v in m.items():
+    ret = packUint16(len(list(m.items())))
+    for k, v in list(m.items()):
         ret += packUint16(k) + packUint32(v)
     return ret
 
@@ -109,12 +109,13 @@ def unPackMessages(buff):
 
 
 class AccessToken:
-    def __init__(self, appID="", appCertificate="", channelName="", uid=""):
+
+    def __init__(self, appID='', appCertificate='', channelName='', uid=''):
         self.appID = appID
         self.appCertificate = appCertificate
         self.channelName = channelName
         self.ts = int(time.time()) + 24 * 3600
-        self.salt = random.SystemRandom().randint(1, 99999999)
+        self.salt = secrets.SystemRandom().randint(1, 99999999)
         self.messages = {}
         if (uid == 0):
             self.uidStr = ""
@@ -139,22 +140,23 @@ class AccessToken:
             self.salt, self.ts, self.messages = unPackMessages(m)
 
         except Exception as e:
-            print("error:" +str(e))
+            print("error:", str(e))
             return False
 
         return True
 
     def build(self):
 
-        self.messages = OrderedDict(sorted(self.messages.iteritems(), key=lambda x: int(x[0])))
+        self.messages = OrderedDict(sorted(iter(self.messages.items()), key=lambda x: int(x[0])))
 
         m = packUint32(self.salt) + packUint32(self.ts) \
             + packMapUint32(self.messages)
 
-        val = self.appID + self.channelName + self.uidStr + m
-        signature = hmac.new(self.appCertificate, val, sha256).digest()
-        crc_channel_name = crc32(self.channelName) & 0xffffffff
-        crc_uid = crc32(self.uidStr) & 0xffffffff
+        val = self.appID.encode('utf-8') + self.channelName.encode('utf-8') + self.uidStr.encode('utf-8') + m
+
+        signature = hmac.new(self.appCertificate.encode('utf-8'), val, sha256).digest()
+        crc_channel_name = crc32(self.channelName.encode('utf-8')) & 0xffffffff
+        crc_uid = crc32(self.uidStr.encode('utf-8')) & 0xffffffff
 
         content = packString(signature) \
                   + packUint32(crc_channel_name) \
@@ -162,5 +164,5 @@ class AccessToken:
                   + packString(m)
 
         version = getVersion()
-        ret = version + self.appID + base64.b64encode(content)
+        ret = version + self.appID + base64.b64encode(content).decode('utf-8')
         return ret
