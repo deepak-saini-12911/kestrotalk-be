@@ -160,8 +160,8 @@ class AssignAstroApi(APIView):
         user_profile = UserProfile.objects.get(user=request.user)
         if "request_for" not in request.data:
             request_for = "chat"
-        else:
-            request_for = "call"
+        # else:
+        #     request_for = "call"
 
         serializer = AssignAstroSerializer(data={"user":user_profile, "astrologer":request.data['astrologer'], "request_for":request_for})
         
