@@ -49,3 +49,14 @@ class NotificationStore(models.Model):
     message = models.TextField(null=True,blank=True)
     created_at = models.DateTimeField(default=timezone.now,null=True,blank=True)
     updated_at = models.DateTimeField(auto_now=True,null=True,blank=True)
+
+class UserDetails(BaseModel):
+    user = models.ForeignKey(User, on_delete=models.CASCADE, null=True, blank=True)
+    name = models.CharField(max_length=100, null=True, blank=True)
+    state = models.CharField(max_length=100, null=True, blank=True)
+    city = models.CharField(max_length=100, null=True, blank=True)
+    country = models.CharField(max_length=100, null=True, blank=True)
+    dob = models.DateField(null=True, blank=True)
+    tob = models.TimeField(null=True, blank=True)
+    tz = models.CharField(max_length=50, null=True, blank=True)
+    

@@ -3,8 +3,8 @@ from rest_framework.views import APIView
 from rest_framework.permissions import AllowAny,IsAuthenticated
 # Create your views here.
 from rest_framework import generics
-from .models import Message, Chatroom, NotificationStore, ChatStarted, CallStarted, TempCallToken
-from .serializer import MessageSerializer, ChatRoomSerializer, NotificationStoreSerializer, ChatStartedSerializer, CallStartedSerializer, TempCallTokenSerializer
+from .models import Message, Chatroom, NotificationStore, ChatStarted, CallStarted, TempCallToken, UserDetails
+from .serializer import MessageSerializer, ChatRoomSerializer, NotificationStoreSerializer, ChatStartedSerializer, CallStartedSerializer, TempCallTokenSerializer, UserDetailsSerializer
 from userprofile.models import UserProfile, Wallet
 from userprofile.serializer import UserProfileSerializers
 from astrologerprofile.models import AstrologerProfile
@@ -163,35 +163,41 @@ class AssignAstroApi(APIView):
         else:
             request_for = request.data['request_for'].lower()
 
-        serializer = AssignAstroSerializer(data={"user":user_profile, "astrologer":request.data['astrologer'], "request_for":request_for})
-        
-        astro_profile = AstrologerProfile.objects.get(pk=request.data['astrologer'])
-        wallet = Wallet.objects.get(user_profile=user_profile)
-        rate = astro_profile.charges_per_min * 2
-        mins = wallet.amount/rate
-
-        token_query = FCMTokens.objects.filter(user=astro_profile.user)
-        fcm_tokens = [i.device_token for i in token_query if i.device_token!=""]
-        notification_data = {"sent_to":astro_profile.name, "head":"New Chat Request", "message":f"{user_profile.full_name} is waiting in queue for you. With request for {request_for}"}
-        notiserializer = NotificationStoreSerializer(data=notification_data)
-        if notiserializer.is_valid():
-            notiserializer.save()
         try:
-            sendPush(astro_profile.name, f"{user_profile.full_name} is waiting in queue for you. With request for {request_for}", fcm_tokens)
-        except Exception as e:
-            print("Error while sending push notification",e)
+            assign_astro = AssignAstro.objects.get(user=user_profile, accepted=False, rejected=False, cancled=False)
+            serializer = AssignAstroSerializer(assign_astro)
 
-        if mins<5:
-            return Response({"error":"Please recharge to continue chat."})
+            return Response(serializer.data)
+        except:
+            serializer = AssignAstroSerializer(data={"user":user_profile, "astrologer":request.data['astrologer'], "request_for":request_for})
+            
+            astro_profile = AstrologerProfile.objects.get(pk=request.data['astrologer'])
+            wallet = Wallet.objects.get(user_profile=user_profile)
+            rate = astro_profile.charges_per_min * 2
+            mins = wallet.amount/rate
 
-        if not serializer.is_valid():
-            return Response(serializer.errors)
+            token_query = FCMTokens.objects.filter(user=astro_profile.user)
+            fcm_tokens = [i.device_token for i in token_query if i.device_token!=""]
+            notification_data = {"sent_to":astro_profile.name, "head":"New Chat Request", "message":f"{user_profile.full_name} is waiting in queue for you. With request for {request_for}"}
+            notiserializer = NotificationStoreSerializer(data=notification_data)
+            if notiserializer.is_valid():
+                notiserializer.save()
+            try:
+                sendPush(astro_profile.name, f"{user_profile.full_name} is waiting in queue for you. With request for {request_for}", fcm_tokens)
+            except Exception as e:
+                print("Error while sending push notification",e)
 
-        serializer.save()
+            if mins<5:
+                return Response({"error":"Please recharge to continue chat."})
 
-        serializer.data['astrologer_details'] = AstrologerProfileSerializers(astro_profile).data
-        
-        return Response(serializer.data)
+            if not serializer.is_valid():
+                return Response(serializer.errors)
+
+            serializer.save()
+
+            serializer.data['astrologer_details'] = AstrologerProfileSerializers(astro_profile).data
+            
+            return Response(serializer.data)
 
     def patch(self,request):
 
@@ -384,3 +390,23 @@ class DeductBalance(APIView):
         user_wallet.update(amount=new_amount_user)
 
         return Response({"message":f"Called ended, Balance of Rs. {user_charges} has been deducted from your wallet."}, status=status.HTTP_201_CREATED)
+
+class UserDetailsApi(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        details_user = UserDetails.objects.filter(user=request.user)
+        serializer = UserSerializer(details_user, many=True)
+        
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+    def post(self, request):
+        mutable_data = request.data.copy()
+        mutable_data['user'] = request.user.id
+
+        serializer = UserSerializer(data=mutable_data)
+        if not serializer.is_valid():
+            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+        
+        serializer.save()
+        return Response(serializer.data, status=status.HTTP_201_CREATED)
