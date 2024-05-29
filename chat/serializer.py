@@ -1,7 +1,7 @@
 from rest_framework import serializers
 from .models import Message, Chatroom, AssignAstro, NotificationStore, ChatStarted, CallStarted, TempCallToken
-from astrologerprofile.serializer import AstrologerProfileSerializer
-from userprofile.serializer import UserProfileSerializer
+from astrologerprofile.serializer import AstrologerProfileSerializers
+from userprofile.serializer import UserProfileSerializers
 
 class MessageSerializer(serializers.ModelSerializer):
     class Meta:
@@ -14,8 +14,8 @@ class ChatRoomSerializer(serializers.ModelSerializer):
         fields = '__all__'
 
 class CallStartedSerializer(serializers.ModelSerializer):
-    user = UserProfileSerializer(read_only=True)
-    astrologer = AstrologerProfileSerializer(read_only=True)
+    user = UserProfileSerializers(read_only=True)
+    astrologer = AstrologerProfileSerializers(read_only=True)
     class Meta:
         model = CallStarted
         fields = '__all__'
@@ -36,8 +36,8 @@ class NotificationStoreSerializer(serializers.ModelSerializer):
         fields = '__all__'
 
 class ChatStartedSerializer(serializers.ModelSerializer):
-    user = UserProfileSerializer(read_only=True)
-    astrologer = AstrologerProfileSerializer(read_only=True)
+    user = UserProfileSerializers(read_only=True)
+    astrologer = AstrologerProfileSerializers(read_only=True)
 
     class Meta :
         model = ChatStarted
