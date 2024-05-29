@@ -13,7 +13,7 @@ from rest_framework.response import Response
 from .serializer import AssignAstro,AssignAstroSerializer
 from rest_framework import status
 from .fcm_manager import sendPush
-from account.models import FCMTokens
+from account.models import FCMTokens, User
 from agora.views import Agora
 from django.utils import timezone   
 
