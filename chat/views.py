@@ -398,11 +398,11 @@ class UserDetailsApi(APIView):
         inst_id = request.GET.get('user')
         if inst_id:
             details_user = UserDetails.objects.filter(id=inst_id)
-            serializer = UserSerializer(details_user)
+            serializer = UserDetailsSerializer(details_user)
 
         else:
             details_user = UserDetails.objects.filter(user=request.user)
-            serializer = UserSerializer(details_user, many=True)
+            serializer = UserDetailsSerializer(details_user, many=True)
         
         return Response(serializer.data, status=status.HTTP_200_OK)
 
