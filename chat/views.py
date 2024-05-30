@@ -410,7 +410,7 @@ class UserDetailsApi(APIView):
         mutable_data = request.data.copy()
         mutable_data['user'] = request.user.id
 
-        serializer = UserSerializer(data=mutable_data)
+        serializer = UserDetailsSerializer(data=mutable_data)
         if not serializer.is_valid():
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
         
