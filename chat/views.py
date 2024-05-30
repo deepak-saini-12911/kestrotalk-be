@@ -245,7 +245,7 @@ def video_call(request):
         channel=request.GET.get('room_code')
     )(request)
 
-from .agora_key.RtcTokenBuilder import RtcTokenBuilder, Role_Attendee
+from .agora_key.RtcTokenBuilder import RtcTokenBuilder, Role_Attendee, Role_Publisher
 from pusher import Pusher
 import os, json, time
 
@@ -291,7 +291,7 @@ class GenerateAgoraToken(APIView):
         privilegeExpiredTs = currentTimestamp + expireTimeInSeconds
 
         token = RtcTokenBuilder.buildTokenWithAccount(
-            appID, appCertificate, channelName, userAccount, Role_Attendee, privilegeExpiredTs)
+            appID, appCertificate, channelName, userAccount, Role_Publisher, privilegeExpiredTs)
         chat_room = channelName[:8]+"-"+channelName[8:12]+"-"+channelName[12:16]+"-"+channelName[16:20]+"-"+channelName[20:]
         chatroom = Chatroom.objects.get(room_code=chat_room)
         temp_token = TempCallToken.objects.filter(chatroom=chatroom)
