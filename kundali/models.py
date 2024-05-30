@@ -1,5 +1,6 @@
 from django.db import models
 from account.models import User
+from chat.models import UserDetails
 # Create your models here.
 class ApiTokenTemp(models.Model):
     token = models.TextField()
@@ -70,3 +71,19 @@ class PitraDosh(models.Model):
 class Papasamya(models.Model):
     response = models.JSONField(blank=True, null=True)
     created_at = models.DateField(auto_now=True)
+
+class KundaliUser(models.Model):
+    user_details = models.ForeignKey(UserDetails, on_delete=models.CASCADE, null=True, blank=True)
+    match = models.JSONField(blank=True, null=True)
+    pitradosh = models.JSONField(blank=True, null=True)
+    manglikdosh = models.JSONField(blank=True, null=True)
+    panchang = models.JSONField(blank=True, null=True)
+    planetdetails = models.JSONField(blank=True, null=True)
+    nakshatravastu = models.JSONField(blank=True, null=True)
+    nakshatra = models.JSONField(blank=True, null=True)
+    chandra_rasi = models.JSONField(blank=True, null=True)
+    soorya_rasi = models.JSONField(blank=True, null=True)
+    zodiac = models.JSONField(blank=True, null=True)
+    additional_info = models.JSONField(blank=True, null=True)
+    papasamya = models.JSONField(blank=True, null=True)
+    mangdaldosh = models.JSONField(blank=True, null=True)

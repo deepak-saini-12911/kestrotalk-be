@@ -1,5 +1,7 @@
 from rest_framework import serializers
 from .models import *
+from chat.serializer import UserDetailsSerializer
+
 class DateField(serializers.ReadOnlyField):
     """
     A custom read-only field to convert datetime to date.
@@ -85,3 +87,9 @@ class PapasamyaSerialziers(serializers.ModelSerializer):
         model = Papasamya
         fields = "__all__"    
     
+class KundaliUserSerialziers(serializers.ModelSerializer):
+    user_details = UserDetailsSerializer(read_only=True)
+
+    class Meta:
+        model = KundaliUser
+        fields = "__all__"

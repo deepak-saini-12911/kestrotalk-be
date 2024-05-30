@@ -198,7 +198,7 @@ class PlanetDetailsApi(APIView):
     def post(self, request):
         lat, lon = get_lat_long(request.data['city'], request.data['state'], request.data['country'])
 
-        data = ext_horoscope(request.data['dob'], request.data['tob'], request.data['tz'], lat, lon)
+        data = planet_details(request.data['dob'], request.data['tob'], request.data['tz'], lat, lon)
 
         serializers = PlanetDetailsSerializers(data=data)
         if not serializers.is_valid():
@@ -441,3 +441,39 @@ class PapasamyaApi(APIView):
             serializer = PapasamyaSerialziers(query)
         
         return Response(serializer.data, status=status.HTTP_200_OK)
+
+class AllKundaliUser(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        instance_id = request.GET.get('id')
+        if instance_id:
+            user_details = UserDetails.objects.filter(id=instance_id)
+            try:
+                kundali = KundaliUser.objects.get(user_details=user_details)
+                serializer = KundaliUserSerialziers(data)
+            except:
+                data = {}
+                lat, lon = get_lat_long(user_details.city, user_details.state, user_details.country)
+                data['user_details'] = user_details.id
+                # data['match'] = match
+                data['pitradosh'] = pitradosh(user_details.dob, user_details.tob, lat, lon,  user_details.tz)
+                data['manglikdosh'] = manglikdosh(user_details.dob, user_details.tob, lat, lon,  user_details.tz)
+                data['panchang'] = panchang(user_details.dob,user_details.tz,user_details.tob,lat,lon, None)
+                data['planetdetails'] = planet_details(user_details.dob, user_details.tob, user_details.tz, lat, lon)
+                # data['nakshatravastu'] = nakshatravastu
+                # data['nakshatra'] = nakshatra
+                # data['chandra_rasi'] = chandra_rasi
+                # data['soorya_rasi'] = soorya_rasi
+                # data['zodiac'] = zodiac
+                # data['additional_info'] = additional_info
+                data['papasamya'] = papasamya(user_details.dob, user_details.tob, lat, lon,  user_details.tz)
+                data['mangdaldosh'] = mangaldosh(user_details.dob, user_details.tob, lat, lon,  user_details.tz)
+                serializer = KundaliUserSerialziers(data=data)
+                if not serializer.is_valid():
+                    return Response(serializer.errors, status=HTTP_400_BAD_REQUEST)
+
+                serializer.save()
+            return Response(serializer.data, status=HTTP_200_OK)
+        else:
+            return Response({"message": "Please provide id"}, status=HTTP_400_BAD_REQUEST)

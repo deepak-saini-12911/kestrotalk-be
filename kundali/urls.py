@@ -16,5 +16,5 @@ urlpatterns = [
      path('manglik-dosh/', ManglikDoshApi.as_view(),name="ManglikDoshApi"),
      path('pitra-dosh/', PitraDoshApi.as_view(),name="PitraDoshApi"),
      path('papasamya/', PapasamyaApi.as_view(),name="PapasamyaApi"),
-    
+     path('user-kundali/', AllKundaliUser.as_view(),name="AllKundaliUser"),
 ]
