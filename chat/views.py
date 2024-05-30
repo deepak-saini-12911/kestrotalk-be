@@ -4,7 +4,7 @@ from rest_framework.permissions import AllowAny,IsAuthenticated
 # Create your views here.
 from rest_framework import generics
 from .models import Message, Chatroom, NotificationStore, ChatStarted, CallStarted, TempCallToken, UserDetails
-from .serializer import MessageSerializer, ChatRoomSerializer, NotificationStoreSerializer, ChatStartedSerializer, CallStartedSerializer, TempCallTokenSerializer, UserDetailsSerializer
+from .serializer import MessageSerializer, ChatRoomSerializer, NotificationStoreSerializer, ChatStartedSerializer, CallStartedSerializer, TempCallTokenSerializer, UserDetailsSerializer, CallStartedPOSTSerializer
 from userprofile.models import UserProfile, Wallet
 from userprofile.serializer import UserProfileSerializers
 from astrologerprofile.models import AstrologerProfile
@@ -290,8 +290,8 @@ class GenerateAgoraToken(APIView):
         currentTimestamp = int(time.time())
         privilegeExpiredTs = currentTimestamp + expireTimeInSeconds
 
-        token = RtcTokenBuilder.buildTokenWithAccount(
-            appID, appCertificate, channelName, userAccount, Role_Publisher, privilegeExpiredTs)
+        token = RtcTokenBuilder.buildTokenWithUid(
+            appID, appCertificate, channelName, 0, Role_Publisher, privilegeExpiredTs)
         chat_room = channelName[:8]+"-"+channelName[8:12]+"-"+channelName[12:16]+"-"+channelName[16:20]+"-"+channelName[20:]
         chatroom = Chatroom.objects.get(room_code=chat_room)
         temp_token = TempCallToken.objects.filter(chatroom=chatroom)
@@ -344,7 +344,7 @@ class CallStartAPI(APIView):
         astro = User.objects.get(phone_no=request.data['astrologer'])
         astro_profile = AstrologerProfile.objects.get(user=astro)
 
-        serializer = CallStartedSerializer(data = {"user":user_profile,"astrologer":astro_profile, "started_at":timezone.now()})
+        serializer = CallStartedPOSTSerializer(data = {"user":user_profile.id,"astrologer":astro_profile.id, "started_at":timezone.now()})
         
         if not serializer.is_valid():
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
@@ -361,7 +361,7 @@ class CallStartAPI(APIView):
 
         query = CallStarted.objects.get(user=user_profile, astrologer=astro_profile, ended_at=None)
 
-        serializer = CallStartedSerializer(query, {"ended_at":timezone.now()})
+        serializer = CallStartedPOSTSerializer(query, {"user":user_profile.id, "astrologer":astro_profile.id,"ended_at":timezone.now()})
 
         if not serializer.is_valid():
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
