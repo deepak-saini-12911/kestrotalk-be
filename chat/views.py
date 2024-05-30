@@ -384,6 +384,8 @@ class DeductBalance(APIView):
         astro_wallet = Wallet.objects.filter(user=astro)
         new_amount_astro = astro_wallet.amount + astro_charge
         astro_wallet.update(amount=new_amount_astro)
+        call_started.astro_charge = new_amount_astro
+        call_started.save()
 
         user_wallet = Wallet.objects.filter(user_profile=call_started.user)
         new_amount_user = user_wallet.amount - user_charges
@@ -416,3 +418,26 @@ class UserDetailsApi(APIView):
         
         serializer.save()
         return Response(serializer.data, status=status.HTTP_201_CREATED)
+
+class AstrologerHistoryList(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        user_profile = request.GET.get("user")
+        astro_profile = request.GET.get("astrologer")
+        if user_profile:
+            user_profile = UserProfile.objects.get(pk=user_profile)
+            chat_list = ChatStarted.objects.filter(user=user_profile)
+            call_list = CallStarted.objects.filter(user=user_profile)
+
+        else:
+            astro_profile = AstrologerProfile.objects.get(pk=astro_profile)
+            chat_list = ChatStarted.objects.filter(astrologer=astro_profile)
+            call_list = CallStarted.objects.filter(astrologer=astro_profile)
+
+        serializer_call = CallStartedSerializer(call_list, many=True)
+        serializer = ChatStartedSerializer(chat_list, many=True)
+        astro_charge_chat = chat_list.aggregate(total_charge=Sum('astro_charge'))['total_charge']
+        astro_charge_call = call_list.aggregate(total_charge=Sum('astro_charge'))['total_charge']
+
+        return Response({"call":serializer_call.data, "chat":serializer.data, "lifetime_earning":astro_charge_chat+astro_charge_call, "monthly_earning":0})

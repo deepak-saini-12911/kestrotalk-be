@@ -11,12 +11,14 @@ class ChatStarted(models.Model):
     astrologer = models.ForeignKey(AstrologerProfile, on_delete=models.CASCADE, related_name='astrologer_chat')
     started_at = models.DateTimeField(blank=True, null=True)
     ended_at = models.DateTimeField(blank=True, null=True)
+    astro_charge = models.BigIntegerField(default=0)
 
 class CallStarted(models.Model):
     user = models.ForeignKey(UserProfile, on_delete=models.CASCADE, related_name='user_call')
     astrologer = models.ForeignKey(AstrologerProfile, on_delete=models.CASCADE, related_name='astrologer_call')
     started_at = models.DateTimeField(blank=True, null=True)
     ended_at = models.DateTimeField(blank=True, null=True)
+    astro_charge = models.BigIntegerField(default=0)
 
 class Message(models.Model):
     sender = models.ForeignKey(UserProfile, on_delete=models.CASCADE, related_name='sent_messages')

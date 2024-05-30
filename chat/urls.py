@@ -16,5 +16,6 @@ urlpatterns = [
      path('pusher/auth/', PusherAuth.as_view(), name='agora-pusher-auth'),
      path('token/', GenerateAgoraToken.as_view(), name='agora-token'),
      path('call-user/', CallUserAPI.as_view(), name='agora-call-user'),
-     path('user-details/', UserDetailsApi.as_view(), name='agora-call-user'),
+     path('user-details/', UserDetailsApi.as_view(), name='userdeails'),
+     path('astro-earings/', AstrologerHistoryList.as_view(), name='AstrologerHistoryList'),
 ]
