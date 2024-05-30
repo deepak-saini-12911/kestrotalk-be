@@ -16,6 +16,7 @@ from .fcm_manager import sendPush
 from account.models import FCMTokens, User
 from agora.views import Agora
 from django.utils import timezone   
+from django.db.models import Sum
 
 class MessageListCreateAPIView(generics.ListCreateAPIView):
     queryset = Message.objects.all()
@@ -439,5 +440,10 @@ class AstrologerHistoryList(APIView):
         serializer = ChatStartedSerializer(chat_list, many=True)
         astro_charge_chat = chat_list.aggregate(total_charge=Sum('astro_charge'))['total_charge']
         astro_charge_call = call_list.aggregate(total_charge=Sum('astro_charge'))['total_charge']
-
+        if not astro_charge_chat:
+            astro_charge_chat = 0
+        
+        if not astro_charge_call:
+            astro_charge_call = 0
+        
         return Response({"call":serializer_call.data, "chat":serializer.data, "lifetime_earning":astro_charge_chat+astro_charge_call, "monthly_earning":0})
