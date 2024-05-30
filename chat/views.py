@@ -169,7 +169,7 @@ class AssignAstroApi(APIView):
 
             return Response(serializer.data)
         except:
-            serializer = AssignAstroSerializer(data={"user":user_profile, "astrologer":request.data['astrologer'], "request_for":request_for})
+            serializer = AssignAstroSerializer(data={"user":user_profile, "astrologer":request.data['astrologer'], "request_for":request_for, "user_details":request.data['user_details']})
             
             astro_profile = AstrologerProfile.objects.get(pk=request.data['astrologer'])
             wallet = Wallet.objects.get(user_profile=user_profile)

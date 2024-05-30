@@ -34,21 +34,6 @@ class TempCallToken(models.Model):
     call_token = models.CharField(max_length=255, null=True, blank=True)
     chatroom = models.ForeignKey(Chatroom, on_delete=models.CASCADE, null=True, blank=True)
     created_at = models.DateTimeField(auto_now=True)
-    
-class AssignAstro(models.Model):
-    astrologer = models.ForeignKey(AstrologerProfile, on_delete=models.CASCADE, related_name='astrologer_assigned')
-    user = models.ForeignKey(UserProfile, on_delete=models.CASCADE, related_name='user_assigned')
-    accepted = models.BooleanField(default=False)
-    rejected = models.BooleanField(default=False)
-    cancled = models.BooleanField(default=False)
-    request_for = models.CharField(max_length=100, null=True, blank=True)
-
-class NotificationStore(models.Model):
-    sent_to = models.ForeignKey(User,models.CASCADE,null=True,blank=True)
-    head = models.CharField(max_length=250,null=True,blank=True)
-    message = models.TextField(null=True,blank=True)
-    created_at = models.DateTimeField(default=timezone.now,null=True,blank=True)
-    updated_at = models.DateTimeField(auto_now=True,null=True,blank=True)
 
 class UserDetails(BaseModel):
     user = models.ForeignKey(User, on_delete=models.CASCADE, null=True, blank=True)
@@ -59,4 +44,20 @@ class UserDetails(BaseModel):
     dob = models.DateField(null=True, blank=True)
     tob = models.TimeField(null=True, blank=True)
     tz = models.CharField(max_length=50, null=True, blank=True)
-    
+
+class AssignAstro(models.Model):
+    astrologer = models.ForeignKey(AstrologerProfile, on_delete=models.CASCADE, related_name='astrologer_assigned')
+    user = models.ForeignKey(UserProfile, on_delete=models.CASCADE, related_name='user_assigned')
+    accepted = models.BooleanField(default=False)
+    rejected = models.BooleanField(default=False)
+    cancled = models.BooleanField(default=False)
+    request_for = models.CharField(max_length=100, null=True, blank=True)
+    user_details = models.ForeignKey(UserDetails, on_delete=models.CASCADE, null=True, blank=True)
+
+class NotificationStore(models.Model):
+    sent_to = models.ForeignKey(User,models.CASCADE,null=True,blank=True)
+    head = models.CharField(max_length=250,null=True,blank=True)
+    message = models.TextField(null=True,blank=True)
+    created_at = models.DateTimeField(default=timezone.now,null=True,blank=True)
+    updated_at = models.DateTimeField(auto_now=True,null=True,blank=True)
+
