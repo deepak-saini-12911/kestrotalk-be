@@ -13,6 +13,11 @@ class ChatRoomSerializer(serializers.ModelSerializer):
         model = Chatroom
         fields = '__all__'
 
+class CallStartedPOSTSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = CallStarted
+        fields = '__all__'
+
 class CallStartedSerializer(serializers.ModelSerializer):
     user = UserProfileSerializers(read_only=True)
     astrologer = AstrologerProfileSerializers(read_only=True)

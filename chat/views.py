@@ -4,7 +4,7 @@ from rest_framework.permissions import AllowAny,IsAuthenticated
 # Create your views here.
 from rest_framework import generics
 from .models import Message, Chatroom, NotificationStore, ChatStarted, CallStarted, TempCallToken, UserDetails
-from .serializer import MessageSerializer, ChatRoomSerializer, NotificationStoreSerializer, ChatStartedSerializer, CallStartedSerializer, TempCallTokenSerializer, UserDetailsSerializer
+from .serializer import MessageSerializer, ChatRoomSerializer, NotificationStoreSerializer, ChatStartedSerializer, CallStartedSerializer, TempCallTokenSerializer, UserDetailsSerializer, CallStartedPOSTSerializer
 from userprofile.models import UserProfile, Wallet
 from userprofile.serializer import UserProfileSerializers
 from astrologerprofile.models import AstrologerProfile
@@ -16,6 +16,7 @@ from .fcm_manager import sendPush
 from account.models import FCMTokens, User
 from agora.views import Agora
 from django.utils import timezone   
+from django.db.models import Sum
 
 class MessageListCreateAPIView(generics.ListCreateAPIView):
     queryset = Message.objects.all()
@@ -245,7 +246,7 @@ def video_call(request):
         channel=request.GET.get('room_code')
     )(request)
 
-from .agora_key.RtcTokenBuilder import RtcTokenBuilder, Role_Attendee
+from .agora_key.RtcTokenBuilder import RtcTokenBuilder, Role_Attendee, Role_Publisher
 from pusher import Pusher
 import os, json, time
 
@@ -275,7 +276,7 @@ class PusherAuth(APIView):
         return Response(payload)
 
 class GenerateAgoraToken(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [AllowAny]
 
     def post(self, request):
         # appID = os.environ.get('AGORA_APP_ID')
@@ -285,18 +286,19 @@ class GenerateAgoraToken(APIView):
         # channelName = json.loads(request.body.decode(
         #     'utf-8'))['channelName']
         channelName = request.data['channelName']
-        userAccount = request.user.phone_no
+        # userAccount = request.user.phone_no
         expireTimeInSeconds = 3600
         currentTimestamp = int(time.time())
         privilegeExpiredTs = currentTimestamp + expireTimeInSeconds
 
-        token = RtcTokenBuilder.buildTokenWithAccount(
-            appID, appCertificate, channelName, userAccount, Role_Attendee, privilegeExpiredTs)
+        token = RtcTokenBuilder.buildTokenWithUid(
+            appID, appCertificate, channelName, 0, Role_Publisher, privilegeExpiredTs)
         chat_room = channelName[:8]+"-"+channelName[8:12]+"-"+channelName[12:16]+"-"+channelName[16:20]+"-"+channelName[20:]
         chatroom = Chatroom.objects.get(room_code=chat_room)
         temp_token = TempCallToken.objects.filter(chatroom=chatroom)
         if len(temp_token)>0:
             temp_token = temp_token.last()
+            print(temp_token.created_at-timezone.now())
             if (temp_token.created_at-timezone.now()).total_seconds() >= 3600:
                 temp_token.delete()
                 serializer = TempCallTokenSerializer(data={"chatroom":chatroom.id, "call_token":token})
@@ -344,7 +346,7 @@ class CallStartAPI(APIView):
         astro = User.objects.get(phone_no=request.data['astrologer'])
         astro_profile = AstrologerProfile.objects.get(user=astro)
 
-        serializer = CallStartedSerializer(data = {"user":user_profile,"astrologer":astro_profile, "started_at":timezone.now()})
+        serializer = CallStartedPOSTSerializer(data = {"user":user_profile.id,"astrologer":astro_profile.id, "started_at":timezone.now()})
         
         if not serializer.is_valid():
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
@@ -361,7 +363,7 @@ class CallStartAPI(APIView):
 
         query = CallStarted.objects.get(user=user_profile, astrologer=astro_profile, ended_at=None)
 
-        serializer = CallStartedSerializer(query, {"ended_at":timezone.now()})
+        serializer = CallStartedPOSTSerializer(query, {"user":user_profile.id, "astrologer":astro_profile.id,"ended_at":timezone.now()})
 
         if not serializer.is_valid():
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
@@ -440,5 +442,10 @@ class AstrologerHistoryList(APIView):
         serializer = ChatStartedSerializer(chat_list, many=True)
         astro_charge_chat = chat_list.aggregate(total_charge=Sum('astro_charge'))['total_charge']
         astro_charge_call = call_list.aggregate(total_charge=Sum('astro_charge'))['total_charge']
-
+        if not astro_charge_chat:
+            astro_charge_chat = 0
+        
+        if not astro_charge_call:
+            astro_charge_call = 0
+        
         return Response({"call":serializer_call.data, "chat":serializer.data, "lifetime_earning":astro_charge_chat+astro_charge_call, "monthly_earning":0})
