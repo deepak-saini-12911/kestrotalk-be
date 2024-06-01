@@ -154,8 +154,8 @@ class AssignAstroApi(APIView):
         # data = []
         for i in serializer.data:
             i['user_profile'] = UserProfileSerializers(UserProfile.objects.get(id=i['user'])).data
-            i['user_details'] = UserDetailsSerializer(UserDetails.objects.filter(user=UserProfile.objects.get(id=i['user']).user)).data
-
+            i['user_details'] = UserDetailsSerializer(UserDetails.objects.filter(user=UserProfile.objects.get(id=i['user']).user).last()).data
+            i['user'] = UserDetails.objects.filter(user=UserProfile.objects.get(id=i['user']).user).last().id
         return Response(serializer.data)
 
     def post(self,request):
