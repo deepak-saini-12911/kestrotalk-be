@@ -275,7 +275,7 @@ class PusherAuth(APIView):
         return Response(payload)
 
 class GenerateAgoraToken(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [AllowAny]
 
     def post(self, request):
         # appID = os.environ.get('AGORA_APP_ID')
@@ -285,7 +285,7 @@ class GenerateAgoraToken(APIView):
         # channelName = json.loads(request.body.decode(
         #     'utf-8'))['channelName']
         channelName = request.data['channelName']
-        userAccount = request.user.phone_no
+        # userAccount = request.user.phone_no
         expireTimeInSeconds = 3600
         currentTimestamp = int(time.time())
         privilegeExpiredTs = currentTimestamp + expireTimeInSeconds
@@ -297,6 +297,7 @@ class GenerateAgoraToken(APIView):
         temp_token = TempCallToken.objects.filter(chatroom=chatroom)
         if len(temp_token)>0:
             temp_token = temp_token.last()
+            print(temp_token.created_at-timezone.now())
             if (temp_token.created_at-timezone.now()).total_seconds() >= 3600:
                 temp_token.delete()
                 serializer = TempCallTokenSerializer(data={"chatroom":chatroom.id, "call_token":token})

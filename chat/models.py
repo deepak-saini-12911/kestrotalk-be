@@ -35,7 +35,7 @@ class Chatroom(models.Model):
 class TempCallToken(models.Model):
     call_token = models.CharField(max_length=255, null=True, blank=True)
     chatroom = models.ForeignKey(Chatroom, on_delete=models.CASCADE, null=True, blank=True)
-    created_at = models.DateTimeField(auto_now=True)
+    created_at = models.DateTimeField(auto_now_add=True)
 
 class UserDetails(BaseModel):
     user = models.ForeignKey(User, on_delete=models.CASCADE, null=True, blank=True)
