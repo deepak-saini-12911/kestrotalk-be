@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import Message, Chatroom, ChatStarted, AssignAstro, TempCallToken
+from .models import Message, Chatroom, ChatStarted, AssignAstro, TempCallToken, UserDetails
 # Register your models here.
 
 admin.site.register(Message)
@@ -7,3 +7,4 @@ admin.site.register(Chatroom)
 admin.site.register(ChatStarted)
 admin.site.register(AssignAstro)
 admin.site.register(TempCallToken)
+admin.site.register(UserDetails)
