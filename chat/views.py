@@ -216,7 +216,7 @@ class AssignAstroApi(APIView):
 
         token_query = FCMTokens.objects.filter(user=query.user.user)
         fcm_tokens = [i.device_token for i in token_query if i.device_token!=""]
-        notification_data = {"sent_to":query.user.full_name, "head":"New Chat Request", "message":f"Your chat request is {request.GET.get('status')} by {query.astrologer.name}."}
+        notification_data = {"sent_to":query.user.full_name, "head":f"New {query.request_for} Request", "message":f"Your {query.request_for} request is {request.GET.get('status')} by {query.astrologer.name}."}
         notiserializer = NotificationStoreSerializer(data=notification_data)
         if notiserializer.is_valid():
             notiserializer.save()
