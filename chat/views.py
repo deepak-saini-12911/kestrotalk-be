@@ -218,12 +218,13 @@ class AssignAstroApi(APIView):
 
         token_query = FCMTokens.objects.filter(user=query.user.user)
         fcm_tokens = [i.device_token for i in token_query if i.device_token!=""]
+        Astro_details = AstrologerProfileSerializers(AstrologerProfile.objects.get(id=request.GET.get('astrologer')))
         notification_data = {"sent_to":query.user.full_name, "head":f"New {query.request_for} Request", "message":f"Your {query.request_for} request is {request.GET.get('status')} by {query.astrologer.name}."}
         notiserializer = NotificationStoreSerializer(data=notification_data)
         if notiserializer.is_valid():
             notiserializer.save()
         try:
-            sendPush(query.user.full_name, f"Your {query.request_for} request is {request.GET.get('status')} by {query.astrologer.name}.", fcm_tokens)
+            sendPush(query.user.full_name, f"Your {query.request_for} request is {request.GET.get('status')} by {query.astrologer.name}.", fcm_tokens, Astro_details.data)
         except Exception as e:
             print("Error while sending push notification",e)
         return Response({"data":"Accepted."})
