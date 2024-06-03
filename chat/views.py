@@ -16,9 +16,10 @@ from .fcm_manager import sendPush
 from account.models import FCMTokens, User
 from agora.views import Agora
 from django.utils import timezone   
-from django.db.models import Sum
-from django.db.models import Func, F, Value
+from django.db.models import OuterRef, Subquery, Min, F, Value, Sum
 from django.db.models.functions import Concat
+from django.db import models
+
 class MessageListCreateAPIView(generics.ListCreateAPIView):
     queryset = Message.objects.all()
     serializer_class = MessageSerializer
@@ -413,9 +414,14 @@ class UserDetailsApi(APIView):
             serializer = UserDetailsSerializer(details_user)
 
         else:
-            details_user = UserDetails.objects.filter(user=request.user).annotate(
-                combined_datetime=Concat(F('dob'), Value(' '), F('tob'), output_field=models.DateTimeField())
-            ).distinct('combined_datetime')
+            subquery = UserDetails.objects.values('dob', 'tob').annotate(
+                min_id=Min('id')
+            ).values('min_id')
+
+            # Use the subquery to filter the UserDetails queryset
+            details_user = UserDetails.objects.filter(user=request.user,id__in=Subquery(subquery)).annotate(
+                combined_datetime=Concat(F('dob'), Value(' '), F('tob'), output_field=models.CharField())
+            )
             serializer = UserDetailsSerializer(details_user, many=True)
         
         return Response(serializer.data, status=status.HTTP_200_OK)
