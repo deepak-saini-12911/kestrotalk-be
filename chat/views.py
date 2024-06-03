@@ -225,7 +225,8 @@ class AssignAstroApi(APIView):
         if notiserializer.is_valid():
             notiserializer.save()
         try:
-            sendPush(query.user.full_name, f"Your {query.request_for} request is {request.GET.get('status')} by {query.astrologer.name}.", fcm_tokens, Astro_details.data)
+            dataObject = {str(key): str(value) for key, value in Astro_details.data.items()}
+            sendPush(query.user.full_name, f"Your {query.request_for} request is {request.GET.get('status')} by {query.astrologer.name}.", fcm_tokens, dataObject)
         except Exception as e:
             print("Error while sending push notification",e)
         return Response({"data":"Accepted."})
