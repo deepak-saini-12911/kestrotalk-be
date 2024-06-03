@@ -97,7 +97,7 @@ class ChatHistoryListApi(APIView):
         else:
             astro_profile = AstrologerProfile.objects.get(pk=astro_profile)
             chat_list = ChatStarted.objects.filter(astrologer=astro_profile)
-            
+
         distinct_chat_list = chat_list.values('user', 'astrologer').distinct()
         serializer = ChatStartedSerializer(chat_list, many=True)
 
@@ -187,10 +187,7 @@ class AssignAstroApi(APIView):
             notiserializer = NotificationStoreSerializer(data=notification_data)
             if notiserializer.is_valid():
                 notiserializer.save()
-            try:
-                sendPush(astro_profile.name, f"{user_profile.full_name} is waiting in queue for you. With request for {request_for}", fcm_tokens)
-            except Exception as e:
-                print("Error while sending push notification",e)
+            
 
             if mins<5:
                 return Response({"error":"Please recharge to continue chat."})
@@ -201,7 +198,11 @@ class AssignAstroApi(APIView):
             serializer.save()
 
             serializer.data['astrologer_details'] = AstrologerProfileSerializers(astro_profile).data
-            
+            try:
+                sendPush(astro_profile.name, f"{user_profile.full_name} is waiting in queue for you. With request for {request_for}", fcm_tokens, serializer.data)
+            except Exception as e:
+                print("Error while sending push notification",e)
+
             return Response(serializer.data)
 
     def patch(self,request):
