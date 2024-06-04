@@ -19,6 +19,7 @@ urlpatterns = [
 
      path('astro-follow/', FollowAstrologerApiview.as_view(),name="FollowAstrologerApiview"),
      path('astro-follow/<int:pk>/', FollowAstrologerApiview.as_view(),name="FollowAstrologerApiview"),
+     path('astro-unfollow/', UnFollowUserAPI.as_view(),name="UnFollowUserAPI"),
 
      path('user-follow/', FollowAstrologerUserApiview.as_view(),name="FollowAstrologerUserApiview"),
      path('user-follow/<int:pk>/', FollowAstrologerUserApiview.as_view(),name="FollowAstrologerUserApiview"),

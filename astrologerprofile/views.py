@@ -8,6 +8,7 @@ from rest_framework import status
 from rest_framework.views import APIView
 from django.db.models import Avg, Count
 from django.shortcuts import get_object_or_404
+from userprofile.models import UserProfile
 
 # Create your views here.
 
@@ -363,7 +364,8 @@ class FollowAstrologerApiview(APIView):
             serializer = FollowAstrologerUserSerializers(data)
             return Response(serializer.data)
         elif astro_id:
-            data = FollowAstrologer.objects.filter(astrologer=astro_id)
+            user_prof = UserProfile.objects.get(user=request.user)
+            data = FollowAstrologer.objects.filter(astrologer_follow=astro_id, user_profile=user_prof)
             if len(data)>0:
                 return Response({"data":"Following"}, status=status.HTTP_200_OK)
             else:
@@ -428,6 +430,17 @@ class FollowAstrologerApiview(APIView):
             'message': 'FollowAstrologer Deleted Successfully'
         })
     
+class UnFollowUserAPI(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        astro_id = request.GET.get('astrologer')
+        current_user_profile = get_object_or_404(UserProfile, user=request.user)
+        
+        data = FollowAstrologer.objects.filter(astrologer_follow=astro_id, user_profile=user_prof)
+        data.delete()
+
+        return Response({"message":"Astrologer Unfollowed"})
 
 class FollowAstrologerUserApiview(APIView):
     permission_classes = [AllowAny]
