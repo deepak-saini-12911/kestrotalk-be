@@ -68,7 +68,7 @@ class TopAstrologerSerializer(serializers.ModelSerializer):
 class AstrologerProfileSerializers(serializers.ModelSerializer):
     category_names = serializers.SerializerMethodField()
     charges_per_min = serializers.SerializerMethodField()
-    profile_image = serializers.ImageField(use_url=False)
+    profile_picture = serializers.ImageField(use_url=False)
     profile_picture1 = serializers.ImageField(use_url=False)
     profile_picture2 = serializers.ImageField(use_url=False)
     profile_picture3 = serializers.ImageField(use_url=False)
