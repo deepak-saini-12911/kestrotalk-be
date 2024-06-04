@@ -434,9 +434,9 @@ class UnFollowUserAPI(APIView):
     permission_classes = [IsAuthenticated]
 
     def post(self, request):
-        astro_id = request.GET.get('astrologer')
-        current_user_profile = get_object_or_404(UserProfile, user=request.user)
-        
+        astro_id = request.data['astrologer']
+        user_prof = UserProfile.objects.get(user=request.user)
+
         data = FollowAstrologer.objects.filter(astrologer_follow=astro_id, user_profile=user_prof)
         data.delete()
 
