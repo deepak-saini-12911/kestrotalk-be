@@ -151,7 +151,12 @@ class AstrologerProfileParticularSerializers(serializers.ModelSerializer):
     def get_is_followed(self, instance):
         user_profile = self.context.get('user_profile')
         if user_profile:
-            return FollowAstrologer.objects.filter(astrologer_follow=instance, user_profile=user_profile).exists()
+            follow_instance = FollowAstrologer.objects.filter(
+                astrologer_follow=instance,
+                user_profile=user_profile,
+                is_followed=True
+            ).first()
+            return follow_instance is not None
         return False
 
     def create(self, validated_data):

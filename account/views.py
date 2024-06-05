@@ -15,6 +15,8 @@ from django.utils.crypto import get_random_string
 from datetime import datetime, timedelta
 from astrologerprofile.models import AstrologerProfile
 from astrologerprofile.serializer import AstrologerProfileSerializers
+from twilio.rest import Client
+from django.conf import settings
 
     
 class Register(generics.GenericAPIView):
@@ -23,6 +25,14 @@ class Register(generics.GenericAPIView):
 
     def generate_otp(self):
         return get_random_string(6, '0123456789')
+    def send_otp_sms(self, phone_no, otp):
+        client = Client(settings.TWILIO_ACCOUNT_SID, settings.TWILIO_AUTH_TOKEN)
+        message = client.messages.create(
+            body=f"This is your Jyotiish OTP: {otp}",
+            from_=settings.TWILIO_PHONE_NUMBER,
+            to=phone_no
+        )
+        return message
 
     def post(self, request):
         user_data = request.data
@@ -42,6 +52,7 @@ class Register(generics.GenericAPIView):
         # Generate and save OTP
         otp = self.generate_otp()
         OneTimePassword.objects.create(user=user, otp=otp)
+        self.send_otp_sms(phone_no, otp)
 
         # Determine user type (existing or new)
       #  user_type = 'existing' if already_exists else 'new'
@@ -136,6 +147,15 @@ class ResendOTPAPIview(APIView):
     def generate_otp(self):
         return get_random_string(6, '0123456789')
 
+    def send_otp_sms(self, phone_no, otp):
+        client = Client(settings.TWILIO_ACCOUNT_SID, settings.TWILIO_AUTH_TOKEN)
+        message = client.messages.create(
+            body=f"This is your Barncops OTP: {otp}",
+            from_=settings.TWILIO_PHONE_NUMBER,
+            to=phone_no
+        )
+        return message
+
     def post(self, request):
         phone_no = request.data.get('phone_no')
         
@@ -147,6 +167,7 @@ class ResendOTPAPIview(APIView):
         # Generate a new OTP
         new_otp = self.generate_otp()
         OneTimePassword.objects.create(user=user, otp=new_otp)
+        self.send_otp_sms(phone_no, new_otp)
 
         # Send the OTP to the user's phone number (implement this part)
 

@@ -3,9 +3,9 @@ from .models import AstrologerProfile
 
 class AstrologerProfileFilter(django_filters.FilterSet):
     # Example filter for the city field
-    category_name = django_filters.CharFilter(field_name='category_names__category_name',lookup_expr='exact')
-    language = django_filters.CharFilter(field_name='language',lookup_expr='icontains')
-    specialization = django_filters.CharFilter(field_name='specialization',lookup_expr='exact')
+    category_name = django_filters.CharFilter(field_name='category_names__category_name',lookup_expr='icontains')
+    language = django_filters.CharFilter(field_name='language',lookup_expr='exact')
+    specialization = django_filters.CharFilter(field_name='specialization',lookup_expr='icontains')
     gender = django_filters.CharFilter(field_name='gender',lookup_expr='exact')
     country = django_filters.CharFilter(field_name='country',lookup_expr='exact')
     celebrity = django_filters.BooleanFilter(field_name='top_astrologer__celebrity',lookup_expr='exact')
@@ -17,15 +17,15 @@ class AstrologerProfileFilter(django_filters.FilterSet):
     rising_star = django_filters.BooleanFilter(field_name='top_astrologer__rising_star',lookup_expr='exact')
     rating = django_filters.NumberFilter(field_name='astrologer_reviews__rating', lookup_expr='exact')
 
-    ordering = django_filters.OrderingFilter(
-        fields=(
-            ('years_of_experience', 'years_of_experience'),
-            ('total_number_of_orders', 'total_number_of_orders'),
-            ('charges_per_min', 'charges_per_min'),
-             ('rating', 'rating'),  # Add 'rating' to the ordering fields
+    # ordering = django_filters.OrderingFilter(
+    #     fields=(
+    #         ('years_of_experience', 'years_of_experience'),
+    #         ('total_number_of_orders', 'total_number_of_orders'),
+    #         ('charges_per_min', 'charges_per_min'),
+    #          ('rating', 'rating'),  # Add 'rating' to the ordering fields
             
-        )
-    )
+    #     )
+    # )
 
     class Meta:
         model = AstrologerProfile

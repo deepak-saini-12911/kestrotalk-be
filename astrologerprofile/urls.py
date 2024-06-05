@@ -26,8 +26,8 @@ urlpatterns = [
      path('category/', CategoryProfileApiview.as_view(),name="CategoryProfileApiview"),
      path('category/<int:pk>/', CategoryProfileApiview.as_view(),name="CategoryProfileApiview"),
 
-     path('filter-astrologer/', AstrologerProfileFilterGenric.as_view(),name="AstrologerProfileFilterGenric"),
-     path('fiter-astrologer/<int:pk>/', AstrologerProfileFilterGenric.as_view(),name="AstrologerProfileFilterGenric"),
+     path('filter-astrologer/', AstrologerProfileFilterGeneric.as_view(),name="AstrologerProfileFilterGeneric"),
+     path('fiter-astrologer/<int:pk>/', AstrologerProfileFilterGeneric.as_view(),name="AstrologerProfileFilterGeneric"),
 
      path('top-astrologer/', TopAstrologerApiview.as_view(),name="TopAstrologerApiview"),
      path('top-astrologer/<int:pk>/', TopAstrologerApiview.as_view(),name="TopAstrologerApiview"),

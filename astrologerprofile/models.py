@@ -88,11 +88,6 @@ class AstrologerProfile(BaseModel):
     website = models.URLField(null=True,blank=True)
    
 
-
-
-
-   
-
 class Reviews(BaseModel):
     astrologer_reviews = models.ForeignKey(AstrologerProfile,models.CASCADE,blank=True,null=True)
     user_profile = models.ForeignKey(UserProfile,models.CASCADE,blank=True,null=True)
@@ -105,4 +100,5 @@ class Reviews(BaseModel):
 class FollowAstrologer(BaseModel):
     astrologer_follow = models.ForeignKey(AstrologerProfile,models.CASCADE,blank=True,null=True)
     user_profile = models.ForeignKey(UserProfile,models.CASCADE,blank=True,null=True)
+    is_followed = models.BooleanField(default=False)
     

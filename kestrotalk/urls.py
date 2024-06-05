@@ -36,6 +36,7 @@ urlpatterns = [
    path('reel/', include('reels.urls')),
    path('predfined/', include('predefinedMessage.urls')),
    path('chat/', include('chat.urls')),
+   path('gifts/', include('gifts.urls')),
    
    path('admin-pannel/', include('adminPannel.urls')),
   #  path('swagger/', schema_view.with_ui('swagger', cache_timeout=0), name='schema-swagger-ui'),

@@ -59,6 +59,7 @@ INSTALLED_APPS = [
     'reels',
     'predefinedMessage',
     'agora',
+    'gifts'
 ]
 
 MIDDLEWARE = [
@@ -236,3 +237,8 @@ MEDIA_URL = '/media/'
 client_id="485af930-19ba-4d3e-8e51-abf9ada319a8"
 #client_secret="dQiPvJfH7lrIJ8I74gC0dcvmeINmWbZ29eCQFfyZ"
 client_secret="2p1uG2L8rbnOQU63mea8NJr9X6nRQdZEmadQ8Dth"
+
+
+TWILIO_ACCOUNT_SID = "AC887d80ef2cb7ce6fa814d3e146a64c41"
+TWILIO_AUTH_TOKEN="170a0c3be3ae6fcda6cba06a7221841a"
+TWILIO_PHONE_NUMBER="+15515507366"
