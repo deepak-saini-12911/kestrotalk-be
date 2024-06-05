@@ -19,6 +19,7 @@ from django.utils import timezone
 from django.db.models import OuterRef, Subquery, Min, F, Value, Sum
 from django.db.models.functions import Concat
 from django.db import models
+from .helper import *
 
 class MessageListCreateAPIView(generics.ListCreateAPIView):
     queryset = Message.objects.all()
@@ -137,12 +138,12 @@ class AssignAstroCancelApi(APIView):
 
         token_query = FCMTokens.objects.filter(user=query.astrologer.user)
         fcm_tokens = [i.device_token for i in token_query if i.device_token!=""]
-        notification_data = {"sent_to":query.user.full_name, "head":"Chat Request Cancelled", "message":f"Your chat request is cancelled by {query.user.full_name}."}
+        notification_data = {"sent_to":query.user.full_name, "head":f"{query.request_for} Request Cancelled", "message":f"Your {query.request_for} request is cancelled by {query.user.full_name}."}
         notiserializer = NotificationStoreSerializer(data=notification_data)
         if notiserializer.is_valid():
             notiserializer.save()
         try:
-            sendPush(query.user.full_name, f"Your chat request is cancelled by {query.user.full_name}.", fcm_tokens)
+            sendPush(query.user.full_name, f"Your {query.request_for} request is cancelled by {query.user.full_name}.", fcm_tokens, {"service":"False"})
         except Exception as e:
             print("Error while sending push notification",e)
         return Response({"data":"Cancelled."})
@@ -201,11 +202,14 @@ class AssignAstroApi(APIView):
 
             serializer.data['astrologer_details'] = AstrologerProfileSerializers(astro_profile).data
             try:
-                dataObject = {str(key): str(value) for key, value in UserProfileSerializers(user_profile).data.items()}
-                user_details = {str(key): str(value) for key, value in UserDetailsSerializer(UserDetails.objects.filter(user=user_profile.user).last()).data.items()}
-                final_data = serializer.data.copy()
-                final_data['user_details'] = dataObject
-                final_data['user_profile'] = user_details
+                dataObject = stringify_values(UserProfileSerializers(user_profile).data)
+                user_details = stringify_values(UserDetailsSerializer(UserDetails.objects.filter(user=user_profile.user).last()).data)
+
+                # Ensure final_data also has string values for all nested items
+                final_data = stringify_values(serializer.data.copy())
+                final_data['user_details'] = str(dataObject)
+                final_data['user_profile'] = str(user_details)
+                final_data['service'] = 'True'
                 sendPush(astro_profile.name, f"{user_profile.full_name} is waiting in queue for you. With request for {request_for}", fcm_tokens, final_data)
             except Exception as e:
                 print("Error while sending push notification",e)
