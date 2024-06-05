@@ -201,7 +201,8 @@ class AssignAstroApi(APIView):
 
             serializer.data['astrologer_details'] = AstrologerProfileSerializers(astro_profile).data
             try:
-                sendPush(astro_profile.name, f"{user_profile.full_name} is waiting in queue for you. With request for {request_for}", fcm_tokens, serializer.data)
+                dataObject = {str(key): str(value) for key, value in UserProfileSerializers(user_profile).data.items()}
+                sendPush(astro_profile.name, f"{user_profile.full_name} is waiting in queue for you. With request for {request_for}", fcm_tokens, dataObject)
             except Exception as e:
                 print("Error while sending push notification",e)
 
