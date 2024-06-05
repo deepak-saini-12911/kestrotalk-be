@@ -202,7 +202,11 @@ class AssignAstroApi(APIView):
             serializer.data['astrologer_details'] = AstrologerProfileSerializers(astro_profile).data
             try:
                 dataObject = {str(key): str(value) for key, value in UserProfileSerializers(user_profile).data.items()}
-                sendPush(astro_profile.name, f"{user_profile.full_name} is waiting in queue for you. With request for {request_for}", fcm_tokens, dataObject)
+                user_details = {str(key): str(value) for key, value in UserDetailsSerializer(UserDetails.objects.filter(user=user_profile.user).last()).data.items()}
+                final_data = serializer.data.copy()
+                final_data['user_details'] = dataObject
+                final_data['user_profile'] = user_details
+                sendPush(astro_profile.name, f"{user_profile.full_name} is waiting in queue for you. With request for {request_for}", fcm_tokens, final_data)
             except Exception as e:
                 print("Error while sending push notification",e)
 
