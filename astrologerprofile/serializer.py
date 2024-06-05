@@ -4,7 +4,7 @@ from django.core.exceptions import ObjectDoesNotExist
 from django.contrib.sites.shortcuts import get_current_site
 from django.urls import reverse
 from django.db.models import F
-
+from django.conf import settings
 # register serializers
 
 class CategorySerializer(serializers.ModelSerializer):
@@ -68,11 +68,11 @@ class TopAstrologerSerializer(serializers.ModelSerializer):
 class AstrologerProfileSerializers(serializers.ModelSerializer):
     category_names = serializers.SerializerMethodField()
     charges_per_min = serializers.SerializerMethodField()
-    profile_image = serializers.ImageField(use_url=False)
-    profile_picture1 = serializers.ImageField(use_url=False)
-    profile_picture2 = serializers.ImageField(use_url=False)
-    profile_picture3 = serializers.ImageField(use_url=False)
-    profile_picture4 = serializers.ImageField(use_url=False)
+    profile_picture = serializers.SerializerMethodField()
+    profile_picture1 = serializers.SerializerMethodField()
+    profile_picture2 = serializers.SerializerMethodField()
+    profile_picture3 = serializers.SerializerMethodField()
+    profile_picture4 = serializers.SerializerMethodField()
 
     class Meta:
         model = AstrologerProfile
@@ -115,8 +115,35 @@ class AstrologerProfileSerializers(serializers.ModelSerializer):
         # Implement your logic to get the total number of minutes for chats with users
         return instance.charges_per_min * 2  # Double the value
 
-   
+    def get_profile_picture(self, instance):
+        if instance.profile_picture:
+            # Return the relative URL for the profile image
+            return f"{settings.MEDIA_URL}{instance.profile_picture}"
+        return None
 
+    def get_profile_picture1(self, instance):
+        if instance.profile_picture1:
+            # Return the relative URL for the profile image
+            return f"{settings.MEDIA_URL}{instance.profile_picture1}"
+        return None
+    
+    def get_profile_picture2(self, instance):
+        if instance.profile_picture2:
+            # Return the relative URL for the profile image
+            return f"{settings.MEDIA_URL}{instance.profile_picture2}"
+        return None
+    
+    def get_profile_picture3(self, instance):
+        if instance.profile_picture3:
+            # Return the relative URL for the profile image
+            return f"{settings.MEDIA_URL}{instance.profile_picture3}"
+        return None
+    
+    def get_profile_picture4(self, instance):
+        if instance.profile_picture4:
+            # Return the relative URL for the profile image
+            return f"{settings.MEDIA_URL}{instance.profile_picture4}"
+        return None
 
 
 class AstrologerProfileParticularSerializers(serializers.ModelSerializer):
