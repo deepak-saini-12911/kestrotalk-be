@@ -104,7 +104,7 @@ def match_north(boy_dob, boy_tob, boy_tz, boy_lat, boy_long, girl_dob, girl_tob,
     headers = {}
 
     response = requests.request("GET", url, headers=headers, data=payload)
-
+    print(response.json())
     return response.json()['response']
 
 def ext_horoscope(dob,tob,tz,lat,lon):

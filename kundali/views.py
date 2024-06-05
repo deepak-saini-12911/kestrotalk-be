@@ -155,7 +155,7 @@ class NorthMatchApi(APIView):
         boy_lat, boy_lon = get_lat_long(request.data['boy_city'], request.data['boy_state'], request.data['boy_country'])
         girl_lat, girl_lon = get_lat_long(request.data['girl_city'], request.data['girl_state'], request.data['girl_country'])
 
-        data = match_north(request.data['boy_dob'], request.data['boy_tob'], request.data['boy_tz'], boy_lat, boy_lon, request.data['girl_dob'], request.data['girl_tob'], request.data['girl_tz'], girl_lon, girl_lon, request.data['match_type'].lower())
+        data = match_north(request.data['boy_dob'], request.data['boy_tob'], 5.5, boy_lat, boy_lon, request.data['girl_dob'], request.data['girl_tob'], 5.5, girl_lon, girl_lon, request.data['match_type'].lower())
 
         data = {"match_details":data, "match_type":request.data['match_type']}
         serializer = MatchSerializers(data=data)
