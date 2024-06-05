@@ -171,7 +171,7 @@ class ExtHoroscopeApi(APIView):
     def post(self, request):
         lat, lon = get_lat_long(request.data['city'], request.data['state'], request.data['country'])
 
-        data = ext_horoscope(request.data['dob'], request.data['tob'], request.data['tz'], lat, lon)
+        data = ext_horoscope(request.data['dob'], request.data['tob'], 5.5, lat, lon)
 
         serializers = ExtHoroscopeSerializers(data=data)
         if not serializers.is_valid():
@@ -198,7 +198,7 @@ class PlanetDetailsApi(APIView):
     def post(self, request):
         lat, lon = get_lat_long(request.data['city'], request.data['state'], request.data['country'])
 
-        data = planet_details(request.data['dob'], request.data['tob'], request.data['tz'], lat, lon)
+        data = planet_details(request.data['dob'], request.data['tob'], 5.5, lat, lon)
 
         serializers = PlanetDetailsSerializers(data=data)
         if not serializers.is_valid():
@@ -272,7 +272,7 @@ class PanchangApi(APIView):
     def post(self, request):
         lat, lon = get_lat_long(request.data['city'], request.data['state'], request.data['country'])
 
-        data = panchang(request.data['date'], request.data['tz'], request.data['time'], lat, lon, "")
+        data = panchang(request.data['date'], 5.5, request.data['time'], lat, lon, "")
         serializers = PanchangSerialziers(data=data)
         if not serializers.is_valid():
             return Response(serializers.errors, status=status.HTTP_400_BAD_REQUEST)
@@ -297,7 +297,7 @@ class PanchangMonthlyApi(APIView):
     def post(self, request):
         lat, lon = get_lat_long(request.data['city'], request.data['state'], request.data['country'])
 
-        data = panchang(request.data['date'], request.data['tz'], request.data['time'], lat, lon, "monthly")
+        data = panchang(request.data['date'], 5.5, request.data['time'], lat, lon, "monthly")
 
         serializers = PanchangMonthlySerialziers(data=data)
         if not serializers.is_valid():
@@ -322,7 +322,7 @@ class MangalDoshApi(APIView):
 
     def post(self, request):
         lat, lon = get_lat_long(request.data['city'], request.data['state'], request.data['country'])
-        data = mangaldosh(request.data['dob'], request.data['tob'], lat, lon, request.data['tz'])
+        data = mangaldosh(request.data['dob'], request.data['tob'], lat, lon, 5.5)
 
         serializers = MangalDoshSerialziers(data=data)
         if not serializers.is_valid():
@@ -347,7 +347,7 @@ class KaalsarpDoshApi(APIView):
 
     def post(self, request):
         lat, lon = get_lat_long(request.data['city'], request.data['state'], request.data['country'])
-        data = kaalsarpdosh(request.data['dob'], request.data['tob'], lat, lon, request.data['tz'])
+        data = kaalsarpdosh(request.data['dob'], request.data['tob'], lat, lon, 5.5)
 
         serializers = KaalsarpDoshSerialziers(data=data)
         if not serializers.is_valid():
@@ -372,7 +372,7 @@ class ManglikDoshApi(APIView):
 
     def post(self, request):
         lat, lon = get_lat_long(request.data['city'], request.data['state'], request.data['country'])
-        data = manglikdosh(request.data['dob'], request.data['tob'], lat, lon, request.data['tz'])
+        data = manglikdosh(request.data['dob'], request.data['tob'], lat, lon, 5.5)
 
         serializers = ManglikDoshSerialziers(data=data)
         if not serializers.is_valid():
@@ -397,7 +397,7 @@ class PitraDoshApi(APIView):
 
     def post(self, request):
         lat, lon = get_lat_long(request.data['city'], request.data['state'], request.data['country'])
-        data = pitradosh(request.data['dob'], request.data['tob'], lat, lon, request.data['tz'])
+        data = pitradosh(request.data['dob'], request.data['tob'], lat, lon, 5.5)
 
         serializers = PitraDoshSerialziers(data=data)
         if not serializers.is_valid():
@@ -422,7 +422,7 @@ class PapasamyaApi(APIView):
 
     def post(self, request):
         lat, lon = get_lat_long(request.data['city'], request.data['state'], request.data['country'])
-        data = papasamya(request.data['dob'], request.data['tob'], lat, lon, request.data['tz'])
+        data = papasamya(request.data['dob'], request.data['tob'], lat, lon, 5.5)
 
         serializers = PapasamyaSerialziers(data=data)
         if not serializers.is_valid():
