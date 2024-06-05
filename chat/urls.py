@@ -18,4 +18,5 @@ urlpatterns = [
      path('call-user/', CallUserAPI.as_view(), name='agora-call-user'),
      path('user-details/', UserDetailsApi.as_view(), name='userdeails'),
      path('astro-earings/', AstrologerHistoryList.as_view(), name='AstrologerHistoryList'),
+     path('msg-attachment/', UploadImages.as_view(), name='UploadImages')
 ]
