@@ -8,6 +8,7 @@ from rest_framework import status
 from rest_framework.views import APIView
 from django.db.models import Avg, Count
 from django.shortcuts import get_object_or_404
+from userprofile.models import UserProfile
 
 # Create your views here.
 
@@ -357,10 +358,19 @@ class FollowAstrologerApiview(APIView):
             raise Http404
         
     def get(self, request, pk=None, format=None):
+        astro_id = request.GET.get('astrologer')
         if pk:
             data = self.get_object(pk)
             serializer = FollowAstrologerUserSerializers(data)
             return Response(serializer.data)
+        elif astro_id:
+            user_prof = UserProfile.objects.get(user=request.user)
+            data = FollowAstrologer.objects.filter(astrologer_follow=astro_id, user_profile=user_prof)
+            if len(data)>0:
+                return Response({"data":"Following"}, status=status.HTTP_200_OK)
+            else:
+                return Response({"data":"Not Following"}, status=status.HTTP_200_OK)
+
         else:
             current_user_profile = get_object_or_404(UserProfile, user=request.user)
             data = FollowAstrologer.objects.filter(user_profile=current_user_profile).order_by("-created_at")
@@ -379,6 +389,9 @@ class FollowAstrologerApiview(APIView):
 
         mutable_data = request.data.copy()
         mutable_data['user_profile'] = user_profile.id  # Use UserProfile instance instead of user ID
+        instance = FollowAstrologer.objects.filter(astrologer_follow=AstrologerProfile.objects.get(id=mutable_data['astrologer_follow']),user_profile=user_profile)
+        if len(instance)>0:
+            return Response({'message': 'You are already following this astrologer.'}, status=status.HTTP_200_OK)
 
         serializer = FollowAstrologerUserSerializers(data=mutable_data)
 
@@ -417,6 +430,17 @@ class FollowAstrologerApiview(APIView):
             'message': 'FollowAstrologer Deleted Successfully'
         })
     
+class UnFollowUserAPI(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        astro_id = request.data['astrologer']
+        user_prof = UserProfile.objects.get(user=request.user)
+
+        data = FollowAstrologer.objects.filter(astrologer_follow=astro_id, user_profile=user_prof)
+        data.delete()
+
+        return Response({"message":"Astrologer Unfollowed"})
 
 class FollowAstrologerUserApiview(APIView):
     permission_classes = [AllowAny]

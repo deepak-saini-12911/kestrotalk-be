@@ -4,7 +4,7 @@ from rest_framework.permissions import AllowAny,IsAuthenticated
 # Create your views here.
 from rest_framework import generics
 from .models import Message, Chatroom, NotificationStore, ChatStarted, CallStarted, TempCallToken, UserDetails
-from .serializer import MessageSerializer, ChatRoomSerializer, NotificationStoreSerializer, ChatStartedSerializer, CallStartedSerializer, TempCallTokenSerializer, UserDetailsSerializer, CallStartedPOSTSerializer
+from .serializer import MessageSerializer, ChatRoomSerializer, NotificationStoreSerializer, ChatStartedSerializer, CallStartedSerializer, TempCallTokenSerializer, UserDetailsSerializer, CallStartedPOSTSerializer, MsgImagesSerializer
 from userprofile.models import UserProfile, Wallet
 from userprofile.serializer import UserProfileSerializers
 from astrologerprofile.models import AstrologerProfile
@@ -16,7 +16,10 @@ from .fcm_manager import sendPush
 from account.models import FCMTokens, User
 from agora.views import Agora
 from django.utils import timezone   
-from django.db.models import Sum
+from django.db.models import OuterRef, Subquery, Min, F, Value, Sum
+from django.db.models.functions import Concat
+from django.db import models
+from .helper import *
 
 class MessageListCreateAPIView(generics.ListCreateAPIView):
     queryset = Message.objects.all()
@@ -97,7 +100,7 @@ class ChatHistoryListApi(APIView):
         else:
             astro_profile = AstrologerProfile.objects.get(pk=astro_profile)
             chat_list = ChatStarted.objects.filter(astrologer=astro_profile)
-            
+
         distinct_chat_list = chat_list.values('user', 'astrologer').distinct()
         serializer = ChatStartedSerializer(chat_list, many=True)
 
@@ -135,12 +138,12 @@ class AssignAstroCancelApi(APIView):
 
         token_query = FCMTokens.objects.filter(user=query.astrologer.user)
         fcm_tokens = [i.device_token for i in token_query if i.device_token!=""]
-        notification_data = {"sent_to":query.user.full_name, "head":"Chat Request Cancelled", "message":f"Your chat request is cancelled by {query.user.full_name}."}
+        notification_data = {"sent_to":query.user.full_name, "head":f"{query.request_for} Request Cancelled", "message":f"Your {query.request_for} request is cancelled by {query.user.full_name}."}
         notiserializer = NotificationStoreSerializer(data=notification_data)
         if notiserializer.is_valid():
             notiserializer.save()
         try:
-            sendPush(query.user.full_name, f"Your chat request is cancelled by {query.user.full_name}.", fcm_tokens)
+            sendPush(query.user.full_name, f"Your {query.request_for} request is cancelled by {query.user.full_name}.", fcm_tokens, {"service":"False"})
         except Exception as e:
             print("Error while sending push notification",e)
         return Response({"data":"Cancelled."})
@@ -187,10 +190,7 @@ class AssignAstroApi(APIView):
             notiserializer = NotificationStoreSerializer(data=notification_data)
             if notiserializer.is_valid():
                 notiserializer.save()
-            try:
-                sendPush(astro_profile.name, f"{user_profile.full_name} is waiting in queue for you. With request for {request_for}", fcm_tokens)
-            except Exception as e:
-                print("Error while sending push notification",e)
+            
 
             if mins<5:
                 return Response({"error":"Please recharge to continue chat."})
@@ -201,7 +201,19 @@ class AssignAstroApi(APIView):
             serializer.save()
 
             serializer.data['astrologer_details'] = AstrologerProfileSerializers(astro_profile).data
-            
+            try:
+                dataObject = stringify_values(UserProfileSerializers(user_profile).data)
+                user_details = stringify_values(UserDetailsSerializer(UserDetails.objects.filter(user=user_profile.user).last()).data)
+
+                # Ensure final_data also has string values for all nested items
+                final_data = stringify_values(serializer.data.copy())
+                final_data['user_details'] = str(dataObject)
+                final_data['user_profile'] = str(user_details)
+                final_data['service'] = 'True'
+                sendPush(astro_profile.name, f"{user_profile.full_name} is waiting in queue for you. With request for {request_for}", fcm_tokens, final_data)
+            except Exception as e:
+                print("Error while sending push notification",e)
+
             return Response(serializer.data)
 
     def patch(self,request):
@@ -411,7 +423,14 @@ class UserDetailsApi(APIView):
             serializer = UserDetailsSerializer(details_user)
 
         else:
-            details_user = UserDetails.objects.filter(user=request.user)
+            subquery = UserDetails.objects.values('dob', 'tob').annotate(
+                min_id=Min('id')
+            ).values('min_id')
+
+            # Use the subquery to filter the UserDetails queryset
+            details_user = UserDetails.objects.filter(user=request.user,id__in=Subquery(subquery)).annotate(
+                combined_datetime=Concat(F('dob'), Value(' '), F('tob'), output_field=models.CharField())
+            )
             serializer = UserDetailsSerializer(details_user, many=True)
         
         return Response(serializer.data, status=status.HTTP_200_OK)
@@ -454,3 +473,47 @@ class AstrologerHistoryList(APIView):
             astro_charge_call = 0
         
         return Response({"call":serializer_call.data, "chat":serializer.data, "lifetime_earning":astro_charge_chat+astro_charge_call, "monthly_earning":0})
+
+class UploadImages(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        astro_profile = request.GET.get("astrologer")
+        user_profile = request.GET.get("user")
+        
+        astro_profile = AstrologerProfile.objects.get(id=astro_profile)
+        user_profile = UserProfile.objects.get(id=user_profile)
+
+        callstart = CallStarted.objects.filter(astrologer=astro_profile, user=user_profile)
+
+        get_images = MsgImages.objects.filter(callstart__in=callstart)
+        serializer = MsgImagesSerializer(get_images, many=True)
+        return Response(serializer.data)
+
+    def post(self, request):
+        astro_profile_id = request.data["astrologer"]
+        user_profile_id = request.data["user"]
+        
+        try:
+            astro_profile = AstrologerProfile.objects.get(id=astro_profile_id)
+            user_profile = UserProfile.objects.get(id=user_profile_id)
+        except AstrologerProfile.DoesNotExist:
+            return Response({'error': 'Astrologer profile not found'}, status=status.HTTP_404_NOT_FOUND)
+        except UserProfile.DoesNotExist:
+            return Response({'error': 'User profile not found'}, status=status.HTTP_404_NOT_FOUND)
+
+        callstart = CallStarted.objects.filter(astrologer=astro_profile, user=user_profile).last()
+        
+        if not callstart:
+            return Response({'error': 'CallStart not found'}, status=status.HTTP_404_NOT_FOUND)
+
+        # Add callstart to the request data
+        mutable_data = request.data.copy() 
+        mutable_data['callstart'] = callstart.id
+
+        serializer = MsgImagesSerializer(data=mutable_data)
+        
+        if serializer.is_valid():
+            serializer.save()
+            return Response(serializer.data, status=status.HTTP_201_CREATED)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
