@@ -7,6 +7,9 @@ from userprofile.models import UserProfile, Wallet
 from astrologerprofile.models import AstrologerProfile
 from datetime import datetime
 from django.utils import timezone
+from account.models import FCMTokens, User
+from .fcm_manager import sendPush
+
 class ChatConsumer(AsyncWebsocketConsumer):
     user_counts = {}
 
@@ -248,29 +251,44 @@ class ChatConsumer(AsyncWebsocketConsumer):
         return self.user_counts.get(room_name, 0)
 
     @database_sync_to_async
+    def get_fcm_tokens(self, user, astro):
+        fcm = FCMTokens.objects.filter(user__in=[user,astro])
+        tokens = [i.device_token for i in fcm]
+        return tokens
+
+    @database_sync_to_async
     def get_charges(self, chat_room):
         chat_room = chat_room[:8]+"-"+chat_room[8:12]+"-"+chat_room[12:16]+"-"+chat_room[16:20]+"-"+chat_room[20:]
         astro = Chatroom.objects.get(room_code=chat_room).user
         astro_profile = AstrologerProfile.objects.get(user=astro)
         chat_started = ChatStarted.objects.filter(astrologer=astro_profile).last()
         last_query = ChatStarted.objects.filter(astrologer=astro_profile, user=chat_started.user, ended_at=None).latest('started_at')
-        mins = (timezone.now() - last_query.started_at).total_seconds() / 60
-        last_query.ended_at = timezone.now()
-        last_query.save()
-        
-        rate = astro_profile.charges_per_min
-        astro_charge = mins*rate
-        user_charges = astro_charge*2
-        astro_wallet = Wallet.objects.get(user=astro, user_profile=None)
-        new_amount_astro = astro_wallet.amount + astro_charge
-        astro_wallet.amount=new_amount_astro
-        chat_started.astro_charge = new_amount_astro
-        astro_wallet.save()
-        chat_started.save()
+        if len(last_query)>0:
+            mins = (timezone.now() - last_query.started_at).total_seconds() / 60
+            last_query.ended_at = timezone.now()
+            last_query.save()
+            
+            fcm = FCMTokens.objects.filter(user__in=[chat_started.user.user,astro_profile.user])
+            tokens = [i.device_token for i in fcm]
+            try:
+                sendPush("Chat Ended", "This chat has ended from other end.", tokens)
+            except:
+                print("failed to send notification.")
+            rate = astro_profile.charges_per_min
+            astro_charge = mins*rate
+            user_charges = astro_charge*2
+            astro_wallet = Wallet.objects.get(user=astro, user_profile=None)
+            new_amount_astro = astro_wallet.amount + astro_charge
+            astro_wallet.amount=new_amount_astro
+            chat_started.astro_charge = new_amount_astro
+            astro_wallet.save()
+            chat_started.save()
 
-        user_wallet = Wallet.objects.get(user_profile=chat_started.user)
-        new_amount_user = user_wallet.amount - user_charges
-        user_wallet.amount=new_amount_user
-        user_wallet.save()
+            user_wallet = Wallet.objects.get(user_profile=chat_started.user)
+            new_amount_user = user_wallet.amount - user_charges
+            user_wallet.amount=new_amount_user
+            user_wallet.save()
 
-        return 
+            return 
+        else:
+            return 
