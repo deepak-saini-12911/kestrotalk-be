@@ -4,7 +4,7 @@ from rest_framework.permissions import AllowAny,IsAuthenticated
 # Create your views here.
 from rest_framework import generics
 from .models import Message, Chatroom, NotificationStore, ChatStarted, CallStarted, TempCallToken, UserDetails
-from .serializer import MessageSerializer, ChatRoomSerializer, NotificationStoreSerializer, ChatStartedSerializer, CallStartedSerializer, TempCallTokenSerializer, UserDetailsSerializer, CallStartedPOSTSerializer
+from .serializer import MessageSerializer, ChatRoomSerializer, NotificationStoreSerializer, ChatStartedSerializer, CallStartedSerializer, TempCallTokenSerializer, UserDetailsSerializer, CallStartedPOSTSerializer, MsgImagesSerializer
 from userprofile.models import UserProfile, Wallet
 from userprofile.serializer import UserProfileSerializers
 from astrologerprofile.models import AstrologerProfile
@@ -464,3 +464,47 @@ class AstrologerHistoryList(APIView):
             astro_charge_call = 0
         
         return Response({"call":serializer_call.data, "chat":serializer.data, "lifetime_earning":astro_charge_chat+astro_charge_call, "monthly_earning":0})
+
+class UploadImages(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        astro_profile = request.GET.get("astrologer")
+        user_profile = request.GET.get("user")
+        
+        astro_profile = AstrologerProfile.objects.get(id=astro_profile)
+        user_profile = UserProfile.objects.get(id=user_profile)
+
+        callstart = CallStarted.objects.filter(astrologer=astro_profile, user=user_profile)
+
+        get_images = MsgImages.objects.filter(callstart__in=callstart)
+        serializer = MsgImagesSerializer(get_images, many=True)
+        return Response(serializer.data)
+
+    def post(self, request):
+        astro_profile_id = request.data["astrologer"]
+        user_profile_id = request.data["user"]
+        
+        try:
+            astro_profile = AstrologerProfile.objects.get(id=astro_profile_id)
+            user_profile = UserProfile.objects.get(id=user_profile_id)
+        except AstrologerProfile.DoesNotExist:
+            return Response({'error': 'Astrologer profile not found'}, status=status.HTTP_404_NOT_FOUND)
+        except UserProfile.DoesNotExist:
+            return Response({'error': 'User profile not found'}, status=status.HTTP_404_NOT_FOUND)
+
+        callstart = CallStarted.objects.filter(astrologer=astro_profile, user=user_profile).last()
+        
+        if not callstart:
+            return Response({'error': 'CallStart not found'}, status=status.HTTP_404_NOT_FOUND)
+
+        # Add callstart to the request data
+        mutable_data = request.data.copy() 
+        mutable_data['callstart'] = callstart.id
+
+        serializer = MsgImagesSerializer(data=mutable_data)
+        
+        if serializer.is_valid():
+            serializer.save()
+            return Response(serializer.data, status=status.HTTP_201_CREATED)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)

@@ -39,6 +39,9 @@ class ChatConsumer(AsyncWebsocketConsumer):
         message = text_data_json['message']
         
         # Send message to room group
+        if 'attachment' in text_data_json:
+            await self.handle_attachment(text_data_json)
+            
         if "type" not in text_data_json:
             text_data_json['type'] = "chat_message"
 
@@ -151,6 +154,40 @@ class ChatConsumer(AsyncWebsocketConsumer):
                 'time': left_minutes
             }
         }))
+
+    async def handle_attachment(self, data):
+        message_data = data['message']
+        attachment_data = data['attachment']
+        
+        # Decode the image data
+        format, imgstr = attachment_data.split(';base64,') 
+        ext = format.split('/')[-1] 
+        image = ContentFile(base64.b64decode(imgstr), name=f"temp.{ext}")
+
+        user = await self.get_user_by_phone(message_data['sender'])
+        user_profile = await self.get_user_profile(user)
+        user_astro = await self.get_user_by_phone(message_data['astrologer'])
+        astro_profile = await self.get_astrologer_profile(user_astro)
+
+        msg_image = await self.create_msg_image(image)
+        
+        # Save the message with the image attached
+        await self.save_message_with_attachment(user_profile, astro_profile, message_data['message'], msg_image, message_data['from'])
+
+        await self.send(text_data=json.dumps({
+            'type': 'chat_message',
+            'message': message_data,
+            'attachment': True
+        }))
+
+    @database_sync_to_async
+    def create_msg_image(self, image):
+        return MsgImages.objects.create(img=image, callstart=None)
+
+    @database_sync_to_async
+    def save_message_with_attachment(self, sender, recipient, message, image, msg_from):
+        Message.objects.create(sender=sender, recipient=recipient, content=message, image=image, msg_from=msg_from)
+
 
     @database_sync_to_async
     def get_user_by_phone(self, phone_no):
