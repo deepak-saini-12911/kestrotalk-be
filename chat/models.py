@@ -34,8 +34,9 @@ class Message(models.Model):
     image = models.ForeignKey(MsgImages, on_delete=models.CASCADE, blank=True, null=True)
 
 class Chatroom(models.Model):
-    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='chats')
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='chats', blank=True, null=True)
     room_code = models.CharField(max_length=255,unique=True, default=uuid.uuid4)
+    is_support = models.BooleanField(default=False, blank=True, null=True)
 
 class TempCallToken(models.Model):
     call_token = models.CharField(max_length=255, null=True, blank=True)
@@ -68,3 +69,11 @@ class NotificationStore(models.Model):
     created_at = models.DateTimeField(default=timezone.now,null=True,blank=True)
     updated_at = models.DateTimeField(auto_now=True,null=True,blank=True)
 
+class CustomerSupport(BaseModel):
+    message = models.CharField(max_length=255, blank=True, null=True)
+    msg_from = models.CharField(max_length=100, blank=True, null=True)
+
+class AssignAgent(BaseModel):
+    chat_room = models.ForeignKey(Chatroom, on_delete=models.CASCADE, null=True, blank=True)
+    user = models.ForeignKey(User, on_delete=models.CASCADE, null=True, blank=True)
+    ended = models.BooleanField(default=False, blank=True, null=True)

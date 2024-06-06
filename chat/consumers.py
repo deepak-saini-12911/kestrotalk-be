@@ -1,7 +1,7 @@
 import json
 from channels.generic.websocket import AsyncWebsocketConsumer
 from channels.db import database_sync_to_async
-from .models import Message, ChatStarted, Chatroom
+from .models import Message, ChatStarted, Chatroom, CustomerSupport
 from account.models import User
 from userprofile.models import UserProfile, Wallet
 from astrologerprofile.models import AstrologerProfile
@@ -30,8 +30,12 @@ class ChatConsumer(AsyncWebsocketConsumer):
             await self.accept()
 
     async def disconnect(self, close_code):
-        await self.update_user_count(self.room_name, -1)
-        await self.get_charges(self.room_name)
+        room_qry = await self.get_chat_room(self.room_name)
+        
+        if not room_qry.is_support:
+            await self.update_user_count(self.room_name, -1)
+            await self.get_charges(self.room_name)
+
         await self.channel_layer.group_discard(
             self.room_group_name,
             self.room_name
@@ -55,6 +59,13 @@ class ChatConsumer(AsyncWebsocketConsumer):
                 'message': message
             }
         )
+
+    async def support_chat(self, event):
+        message = event['message']
+        await self.save_support_message(message['message'],message['msg_from'])
+        await self.send(text_data=json.dumps({
+                'message': message
+            }))
 
     async def chat_message(self, event):
         message = event['message']
@@ -292,3 +303,12 @@ class ChatConsumer(AsyncWebsocketConsumer):
             return 
         else:
             return 
+
+    @database_sync_to_async
+    def save_support_message(self, message, msg_from):
+        CustomerSupport.objects.create(message=message, msg_from=msg_from)
+
+    @database_sync_to_async
+    def get_chat_room(self, room_name):
+        chat_room = Chatroom.objects.get(room_code=room_name)
+        return chat_room
