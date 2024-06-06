@@ -416,6 +416,25 @@ class DeductBalance(APIView):
 class UserDetailsApi(APIView):
     permission_classes = [IsAuthenticated]
 
+    def parse_date(self, date_string):
+        # List of possible date formats
+        date_formats = [
+            "%Y-%m-%d %H:%M:%S",
+            "%Y-%m-%d",
+            "%d-%m-%Y",
+            "%d/%m/%Y",
+            "%B %d, %Y, %I:%M %p",
+            "%m/%d/%Y %H:%M:%S %p",
+            # Add other formats as needed
+        ]
+        
+        for date_format in date_formats:
+            try:
+                return datetime.strptime(date_string, date_format)
+            except ValueError:
+                continue
+        raise ValueError(f"Date format for '{date_string}' not recognized.")
+
     def get(self, request):
         inst_id = request.GET.get('user')
         if inst_id:
@@ -438,7 +457,8 @@ class UserDetailsApi(APIView):
     def post(self, request):
         mutable_data = request.data.copy()
         mutable_data['user'] = request.user.id
-
+        dob = self.parse_date(mutable_data['dob'])
+        mutable_data['dob'] = dob.strftime("%Y-%m-%d")
         serializer = UserDetailsSerializer(data=mutable_data)
         if not serializer.is_valid():
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
