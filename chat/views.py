@@ -10,7 +10,7 @@ from userprofile.serializer import UserProfileSerializers
 from astrologerprofile.models import AstrologerProfile
 from astrologerprofile.serializer import AstrologerProfileSerializers
 from rest_framework.response import Response
-from .serializer import AssignAstro,AssignAstroSerializer
+from .serializer import AssignAstro,AssignAstroSerializer, AssignAgentSerialzier
 from rest_framework import status
 from .fcm_manager import sendPush
 from account.models import FCMTokens, User
@@ -537,3 +537,59 @@ class UploadImages(APIView):
             serializer.save()
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+class ChatRoomSupportApi(APIView):
+    permission_classes = [AllowAny]
+
+    queryset = Chatroom.objects.all()
+    serializer_class = ChatRoomSerializer
+
+    def get(self, request):
+        serializer = ChatRoomSerializer(data={'is_support':True})
+        
+        if serializer.is_valid():
+            serializer.save()
+        else:
+            return Response({"errors":serializer.errors}, status=status.HTTP_400_BAD_REQUEST)
+
+        data = serializer.data
+        
+        users = User.objects.filter(agent=True)
+        notification_data = []
+        fcm_tokens = []
+        for user in users:
+            token_query = FCMTokens.objects.filter(user=user)
+            fcm_token = [i.device_token for i in token_query if i.device_token!=""]
+            fcm_tokens += fcm_token
+            notification_data.append({"sent_to":user, "head":"New Support Chat", "message":f"A customer is waiting for support with chat id:{data['room_code']}."})
+        notiserializer = NotificationStoreSerializer(data=notification_data, many=Trues)
+        if notiserializer.is_valid():
+            notiserializer.save()
+        try:
+            sendPush("New Support Chat", f"A customer is waiting for support with chat id:{data['room_code']}.", fcm_tokens, {"service":"False"})
+        except Exception as e:
+            print("Error while sending push notification",e)
+        return Response({"chatroom":data}, status=status.HTTP_200_OK)
+
+class AssignAgentView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        room_code = request.data['chat_room']
+        mutable_data = request.data.copy()
+
+        chat_room = Chatroom.objects.get(room_code=room_code)
+        mutable_data['user'] = request.user.id
+        mutable_data['chat_room'] = chat_room.id
+
+        try:
+            assign_agent = AssignAgent.objects.get(user=request.user, chat_room=chat_room)
+            return Response({"error": "Another executive is already attending this customer."}, status=status.HTTP_200_OK)
+        except:
+            serializer = AssignAgentSerialzier(data=mutable_data)
+
+            if not serializer.is_valid():
+                return Response(serializer.errros, status=status.HTTP_400_BAD_REQUEST)
+
+            serializer.save()
+            return Response(serializer.data, status=status.HTTP_200_OK)

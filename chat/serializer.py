@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from .models import Message, Chatroom, AssignAstro, NotificationStore, ChatStarted, CallStarted, TempCallToken, UserDetails, MsgImages
+from .models import Message, Chatroom, AssignAstro, NotificationStore, ChatStarted, CallStarted, TempCallToken, UserDetails, MsgImages, AssignAgent, CustomerSupport
 from astrologerprofile.serializer import AstrologerProfileSerializers
 from userprofile.serializer import UserProfileSerializers
 
@@ -57,3 +57,14 @@ class MsgImagesSerializer(serializers.ModelSerializer):
     class Meta:
         model = MsgImages
         fields = '__all__'
+
+class AssignAgentSerialzier(serializers.ModelSerializer):
+    class Meta:
+        model = AssignAgent
+        fields = '__all__'
+
+class CustomerSupportSerialzier(serializers.ModelSerializer):
+    class Meta:
+        model = CustomerSupport
+        fields = '__all__'
+        

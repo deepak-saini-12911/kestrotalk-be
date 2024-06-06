@@ -70,8 +70,10 @@ class AstrologerProfile(BaseModel):
     # chat and calls online, offine 
     call = models.BooleanField(default=False)
     chat = models.BooleanField(default=False)
+    video_call = models.BooleanField(default=False)
     chat_time = models.TimeField(null=True,blank=True)  # online time
     call_time = models.TimeField(null=True,blank=True) # online time
+    video_call_time = models.TimeField(null=True,blank=True) # online time
     emergency_call = models.BooleanField(default=False)
     emergency_chat = models.BooleanField(default=False)
     # Profile
