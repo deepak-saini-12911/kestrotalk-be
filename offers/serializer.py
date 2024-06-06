@@ -11,4 +11,4 @@ class OfferSerializers(serializers.ModelSerializer):
         response['user'] = self.get_user_name(instance)
         return response
     def get_user_name(self, instance):
-        return instance.user.first_name if instance.user else None
+        return instance.user.user.first_name if instance.user else None  # Access the User model through AstrologerProfile

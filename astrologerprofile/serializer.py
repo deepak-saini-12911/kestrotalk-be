@@ -5,6 +5,7 @@ from django.contrib.sites.shortcuts import get_current_site
 from django.urls import reverse
 from django.db.models import F
 from django.conf import settings
+from offers.models import Offers
 # register serializers
 
 class CategorySerializer(serializers.ModelSerializer):
@@ -73,7 +74,7 @@ class AstrologerProfileSerializers(serializers.ModelSerializer):
     profile_picture2 = serializers.SerializerMethodField()
     profile_picture3 = serializers.SerializerMethodField()
     profile_picture4 = serializers.SerializerMethodField()
-
+    offer_price = serializers.SerializerMethodField()
     class Meta:
         model = AstrologerProfile
         fields = '__all__'
@@ -144,6 +145,17 @@ class AstrologerProfileSerializers(serializers.ModelSerializer):
             # Return the relative URL for the profile image
             return f"{settings.MEDIA_URL}{instance.profile_picture4}"
         return None
+
+    def get_offer_price(self, instance):
+        offers = Offers.objects.filter(user=instance, active=True, delete=False)
+        if offers.exists():
+            # Assume there's only one active offer per astrologer, adjust if multiple offers are possible
+            offer = offers.first()
+            original_price = instance.charges_per_min
+            discount = (original_price * offer.percentage_off) / 100
+            offer_price = original_price - discount
+            return offer_price
+        return instance.charges_per_min  # Return the original price if no active offers
 
 
 class AstrologerProfileParticularSerializers(serializers.ModelSerializer):

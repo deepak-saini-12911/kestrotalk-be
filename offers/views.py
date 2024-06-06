@@ -24,13 +24,25 @@ class OffersAPIview(APIView):
                 return Response(serializer.data)
 
             else:
-                data = Offers.objects.filter(user=request.user,delete=False).order_by("-created_at")
+                astrologer_profile = AstrologerProfile.objects.filter(user=request.user).first()
+                if not astrologer_profile:
+                    return Response({
+                        'message': 'Astrologer profile not found for the logged-in user.'
+                    }, status=404)
+                
+                # Get the offers for the astrologer
+                data = Offers.objects.filter(user=astrologer_profile, delete=False).order_by("-created_at")
+                
+                # Serialize the data
                 serializer = OfferSerializers(data, many=True)
+                
+                # Prepare the response data
                 response_data = {
                     'message': 'Offers Get Successfully',
                     'data': serializer.data
                 }
 
+                # Return the response
                 return Response(response_data)
                 
                  
