@@ -45,6 +45,7 @@ class UserProfileApiview(APIView):
             serializer.is_valid(raise_exception=True)
             serializer.save()
             # Return Response to User
+            wallet = Wallet.objects.create(user_profile=UserProfile.objects.get(id=serializer.data['id']))
 
             response = Response()
 

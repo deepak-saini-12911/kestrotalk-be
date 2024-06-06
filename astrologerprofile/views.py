@@ -8,7 +8,7 @@ from rest_framework import status
 from rest_framework.views import APIView
 from django.db.models import Avg, Count
 from django.shortcuts import get_object_or_404
-from userprofile.models import UserProfile
+from userprofile.models import UserProfile, Wallet
 
 # Create your views here.
 
@@ -49,6 +49,7 @@ class AstrologerProfileApiview(APIView):
             serializer.is_valid(raise_exception=True)
             serializer.save()
             # Return Response to User
+            wallet = Wallet.objects.create(user=request.user)
 
             response = Response()
 
