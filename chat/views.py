@@ -223,7 +223,7 @@ class AssignAstroApi(APIView):
         if query.accepted:
             return Response({"data":"Already accepted."})
             
-        if request.GET.get('status').lower()=='accept':
+        if 'accept' in request.GET.get('status').lower():
             query.accepted = True
         else:
             query.rejected = True
