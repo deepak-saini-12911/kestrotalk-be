@@ -15,7 +15,7 @@ from django.utils.crypto import get_random_string
 from datetime import datetime, timedelta
 from astrologerprofile.models import AstrologerProfile
 from astrologerprofile.serializer import AstrologerProfileSerializers
-from userprofile.serialzier import UserProfileSerializers
+from userprofile.serializer import UserProfileSerializers
 from twilio.rest import Client
 from django.conf import settings
 

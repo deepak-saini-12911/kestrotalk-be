@@ -321,7 +321,7 @@ class GenerateAgoraToken(APIView):
         if len(temp_token)>0:
             temp_token = temp_token.last()
             print(temp_token.created_at-timezone.now())
-            if (temp_token.created_at-timezone.now()).total_seconds() >= 3600:
+            if (temp_token.created_at-timezone.now()).total_seconds() >= 3600*24:
                 temp_token.delete()
                 serializer = TempCallTokenSerializer(data={"chatroom":chatroom.id, "call_token":token})
                 if not serializer.is_valid():
