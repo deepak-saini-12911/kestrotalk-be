@@ -652,7 +652,7 @@ class LiveSessionApi(APIView):
         fcm_tokens = [i.device_token for i in tokens]
         Astrologerprofile = AstrologerProfile.objects.get(user=request.user)
         try:      
-            sendPush(Astrologerprofile.name, msg, fcm_tokens, serializer.data)
+            sendPush(Astrologerprofile.name, "Live Session has started.", fcm_tokens, serializer.data)
         except:
             print("Failed to send notifications.")
         return Response(serializer.data, status=status.HTTP_200_OK)
