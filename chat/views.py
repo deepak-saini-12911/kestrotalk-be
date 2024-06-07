@@ -309,7 +309,7 @@ class GenerateAgoraToken(APIView):
         #     'utf-8'))['channelName']
         channelName = request.data['channelName']
         # userAccount = request.user.phone_no
-        expireTimeInSeconds = 3600 * 24
+        expireTimeInSeconds = 3600 * 2
         currentTimestamp = int(time.time())
         privilegeExpiredTs = currentTimestamp + expireTimeInSeconds
 
@@ -321,7 +321,7 @@ class GenerateAgoraToken(APIView):
         if len(temp_token)>0:
             temp_token = temp_token.last()
             print(temp_token.created_at-timezone.now())
-            if (temp_token.created_at-timezone.now()).total_seconds() >= 3600*24:
+            if (temp_token.created_at-timezone.now()).total_seconds() >= 3600*2:
                 temp_token.delete()
                 serializer = TempCallTokenSerializer(data={"chatroom":chatroom.id, "call_token":token})
                 if not serializer.is_valid():
@@ -612,7 +612,7 @@ class SupportqueryApi(APIView):
             serializer = SupportquerySerializer(supportquery, many=True)
         
         return Response(serializer.data, status=status.HTTP_200_ok)
-        
+
     def post(self, request):
         serializer = SupportquerySerializer(data=request.data)
         if not serializer.is_valid():
