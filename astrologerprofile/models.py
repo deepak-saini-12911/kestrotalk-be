@@ -94,7 +94,7 @@ class Reviews(BaseModel):
     astrologer_reviews = models.ForeignKey(AstrologerProfile,models.CASCADE,blank=True,null=True)
     user_profile = models.ForeignKey(UserProfile,models.CASCADE,blank=True,null=True)
     review = models.TextField(null=True,blank=True)
-    rating = models.IntegerField(null=True,blank=True)
+    rating = models.FloatField(null=True,blank=True)
     reply = models.TextField(null=True, blank=True)  # New field for reply to the review
     delete = models.BooleanField(default=False)
     delete_count = models.IntegerField(null=True,default=0)
