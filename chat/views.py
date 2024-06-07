@@ -644,6 +644,14 @@ class LiveSessionApi(APIView):
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
         serialzier.save()
+        users = User.objects.filter(user=True)
+        tokens = FCMTokens.objects.filter(user__in=users)
+        fcm_tokens = [i.device_token for i in tokens]
+        Astrologerprofile = AstrologerProfile.objects.get(user=request.user)
+        try:      
+            sendPush(Astrologerprofile.name, msg, fcm_tokens, serializer.data)
+        except:
+            print("Failed to send notifications.")
         return Response(serializer.data, status=status.HTTP_200_OK)
 
     def patch(self, request):

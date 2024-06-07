@@ -32,12 +32,14 @@ class ChatConsumer(AsyncWebsocketConsumer):
 
     async def disconnect(self, close_code):
         print(self.room_name)
-        room_qry = await self.get_chat_room(self.room_name)
-        print(room_qry)
-        if not room_qry.is_support:
-            await self.update_user_count(self.room_name, -1)
-            await self.get_charges(self.room_name)
-
+        try:
+            room_qry = await self.get_chat_room(self.room_name)
+            print(room_qry)
+            if not room_qry.is_support:
+                await self.update_user_count(self.room_name, -1)
+                await self.get_charges(self.room_name)
+        except:
+            pass
         await self.channel_layer.group_discard(
             self.room_group_name,
             self.room_name
@@ -61,6 +63,12 @@ class ChatConsumer(AsyncWebsocketConsumer):
                 'message': message
             }
         )
+
+    async def public_chat(self, event):
+        message = event['message']
+        await self.send(text_data=json.dumps({
+                'message': message
+            }))
 
     async def support_chat(self, event):
         message = event['message']
