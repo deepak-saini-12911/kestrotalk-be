@@ -305,7 +305,7 @@ class GenerateAgoraToken(APIView):
         #     'utf-8'))['channelName']
         channelName = request.data['channelName']
         # userAccount = request.user.phone_no
-        expireTimeInSeconds = 3600
+        expireTimeInSeconds = 3600 * 24
         currentTimestamp = int(time.time())
         privilegeExpiredTs = currentTimestamp + expireTimeInSeconds
 

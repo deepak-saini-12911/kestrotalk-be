@@ -9,6 +9,7 @@ from datetime import datetime
 from django.utils import timezone
 from account.models import FCMTokens, User
 from .fcm_manager import sendPush
+from django.db import transaction
 
 class ChatConsumer(AsyncWebsocketConsumer):
     user_counts = {}
@@ -30,8 +31,9 @@ class ChatConsumer(AsyncWebsocketConsumer):
             await self.accept()
 
     async def disconnect(self, close_code):
+        print(self.room_name)
         room_qry = await self.get_chat_room(self.room_name)
-        
+        print(room_qry)
         if not room_qry.is_support:
             await self.update_user_count(self.room_name, -1)
             await self.get_charges(self.room_name)
@@ -273,13 +275,16 @@ class ChatConsumer(AsyncWebsocketConsumer):
         astro = Chatroom.objects.get(room_code=chat_room).user
         astro_profile = AstrologerProfile.objects.get(user=astro)
         chat_started = ChatStarted.objects.filter(astrologer=astro_profile).last()
-        last_query = ChatStarted.objects.filter(astrologer=astro_profile, user=chat_started.user, ended_at=None).latest('started_at')
-        if len(last_query)>0:
+        last_query_not_ended = ChatStarted.objects.filter(astrologer=astro_profile, user=chat_started.user, ended_at=None)
+        if last_query_not_ended.exists():
+            last_query = last_query_not_ended.latest('started_at')
             mins = (timezone.now() - last_query.started_at).total_seconds() / 60
-            last_query.ended_at = timezone.now()
-            last_query.save()
+            last_query.ended_at=timezone.now()
+            with transaction.atomic():
+                last_query.save()
+            last_query.refresh_from_db()
             
-            fcm = FCMTokens.objects.filter(user__in=[chat_started.user.user,astro_profile.user])
+            fcm = FCMTokens.objects.filter(user__in=[last_query.user.user,astro_profile.user])
             tokens = [i.device_token for i in fcm]
             try:
                 sendPush("Chat Ended", "This chat has ended from other end.", tokens)
@@ -291,11 +296,11 @@ class ChatConsumer(AsyncWebsocketConsumer):
             astro_wallet = Wallet.objects.get(user=astro, user_profile=None)
             new_amount_astro = astro_wallet.amount + astro_charge
             astro_wallet.amount=new_amount_astro
-            chat_started.astro_charge = new_amount_astro
+            last_query.astro_charge = new_amount_astro
             astro_wallet.save()
-            chat_started.save()
+            last_query.save()
 
-            user_wallet = Wallet.objects.get(user_profile=chat_started.user)
+            user_wallet = Wallet.objects.get(user_profile=last_query.user)
             new_amount_user = user_wallet.amount - user_charges
             user_wallet.amount=new_amount_user
             user_wallet.save()
@@ -310,5 +315,6 @@ class ChatConsumer(AsyncWebsocketConsumer):
 
     @database_sync_to_async
     def get_chat_room(self, room_name):
+        room_name = room_name[:8]+"-"+room_name[8:12]+"-"+room_name[12:16]+"-"+room_name[16:20]+"-"+room_name[20:]
         chat_room = Chatroom.objects.get(room_code=room_name)
         return chat_room
