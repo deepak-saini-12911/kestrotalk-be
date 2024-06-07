@@ -383,7 +383,7 @@ class CallStartAPI(APIView):
         astro = User.objects.get(phone_no=request.data['astrologer'])
         astro_profile = AstrologerProfile.objects.get(user=astro)
 
-        query = CallStarted.objects.get(user=user_profile, astrologer=astro_profile, ended_at=None)
+        query = CallStarted.objects.filter(user=user_profile, astrologer=astro_profile, ended_at=None)
 
         serializer = CallStartedPOSTSerializer(query, {"user":user_profile.id, "astrologer":astro_profile.id,"ended_at":timezone.now()})
 
