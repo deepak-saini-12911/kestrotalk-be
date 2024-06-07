@@ -646,7 +646,7 @@ class LiveSessionApi(APIView):
         if not serializer.is_valid():
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
-        serialzier.save()
+        serializer.save()
         users = User.objects.filter(user=True)
         tokens = FCMTokens.objects.filter(user__in=users)
         fcm_tokens = [i.device_token for i in tokens]
