@@ -21,6 +21,7 @@ from django.db.models.functions import Concat
 from django.db import models
 from .helper import *
 from datetime import datetime
+from django.db.models import Max
 
 class MessageListCreateAPIView(generics.ListCreateAPIView):
     queryset = Message.objects.all()
