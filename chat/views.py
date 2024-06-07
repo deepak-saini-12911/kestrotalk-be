@@ -401,21 +401,24 @@ class DeductBalance(APIView):
         astro = User.objects.get(phone_no=request.data['astrologer'])
         astro_profile = AstrologerProfile.objects.get(user=astro)
 
-        call_started = CallStarted.objects.filter(astrologer=astro_profile, ended_at=True).last()
-        mins = (timezone.now() - last_query.started_at).total_seconds() / 60
+        call_started = CallStarted.objects.filter(astrologer=astro_profile, ended_at=None).last()
+        mins = (timezone.now() - call_started.started_at).total_seconds() / 60
         rate = astro_profile.charges_per_min
         astro_charge = mins*rate
         user_charges = astro_charge*2
-        astro_wallet = Wallet.objects.filter(user=astro)
+        astro_wallet = Wallet.objects.get(user=astro)
         new_amount_astro = astro_wallet.amount + astro_charge
-        astro_wallet.update(amount=new_amount_astro)
-        call_started.astro_charge = new_amount_astro
+        astro_wallet.amount=new_amount_astro
+        astro_wallet.save()
+
+        call_started.astro_charge = astro_charge
         call_started.ended_at = timezone.now()
         call_started.save()
 
-        user_wallet = Wallet.objects.filter(user_profile=call_started.user)
+        user_wallet = Wallet.objects.get(user_profile=call_started.user)
         new_amount_user = user_wallet.amount - user_charges
-        user_wallet.update(amount=new_amount_user)
+        user_wallet.amount=new_amount_user
+        user_wallet.save()
 
         return Response({"message":f"Called ended, Balance of Rs. {user_charges} has been deducted from your wallet."}, status=status.HTTP_201_CREATED)
 
