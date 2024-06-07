@@ -97,13 +97,15 @@ class ChatHistoryListApi(APIView):
         astro_profile = request.GET.get("astrologer")
         if user_profile:
             user_profile = UserProfile.objects.get(pk=user_profile)
-            chat_list = ChatStarted.objects.filter(user=user_profile).first()
+            chat_list = ChatStarted.objects.filter(user=user_profile)
         else:
             astro_profile = AstrologerProfile.objects.get(pk=astro_profile)
-            chat_list = ChatStarted.objects.filter(astrologer=astro_profile).first()
+            chat_list = ChatStarted.objects.filter(astrologer=astro_profile)
 
-        distinct_chat_list = chat_list.values('user', 'astrologer').distinct()
-        serializer = ChatStartedSerializer(chat_list, many=True)
+        # distinct_chat_list = chat_list.values('user', 'astrologer').distinct()
+        latest_chat_ids = chat_list.values('user', 'astrologer').annotate(latest_chat_id=Max('id')).values_list('latest_chat_id', flat=True)
+        distinct_chat_list = ChatStarted.objects.filter(id__in=latest_chat_ids)
+        serializer = ChatStartedSerializer(distinct_chat_list, many=True)
 
         return Response(serializer.data)
    
