@@ -3,8 +3,8 @@ from rest_framework.views import APIView
 from rest_framework.permissions import AllowAny,IsAuthenticated
 # Create your views here.
 from rest_framework import generics
-from .models import Message, Chatroom, NotificationStore, ChatStarted, CallStarted, TempCallToken, UserDetails
-from .serializer import MessageSerializer, ChatRoomSerializer, NotificationStoreSerializer, ChatStartedSerializer, CallStartedSerializer, TempCallTokenSerializer, UserDetailsSerializer, CallStartedPOSTSerializer, MsgImagesSerializer
+from .models import Message, Chatroom, NotificationStore, ChatStarted, CallStarted, TempCallToken, UserDetails, Supportquery
+from .serializer import MessageSerializer, ChatRoomSerializer, NotificationStoreSerializer, ChatStartedSerializer, CallStartedSerializer, TempCallTokenSerializer, UserDetailsSerializer, CallStartedPOSTSerializer, MsgImagesSerializer, SupportquerySerializer
 from userprofile.models import UserProfile, Wallet
 from userprofile.serializer import UserProfileSerializers
 from astrologerprofile.models import AstrologerProfile
@@ -598,3 +598,25 @@ class AssignAgentView(APIView):
 
             serializer.save()
             return Response(serializer.data, status=status.HTTP_200_OK)
+
+class SupportqueryApi(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        pk = request.GET.get('pk')
+        if pk:
+            supportquery = Supportquery.objects.get(id=pk)
+            serializer = SupportquerySerializer(supportquery)
+        else:
+            supportquery = Supportquery.objects.all()
+            serializer = SupportquerySerializer(supportquery, many=True)
+        
+        return Response(serializer.data, status=status.HTTP_200_ok)
+        
+    def post(self, request):
+        serializer = SupportquerySerializer(data=request.data)
+        if not serializer.is_valid():
+            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+        
+        serializer.save()
+        return Response(serializer.data, status=status.HTTP_200_OK)

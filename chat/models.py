@@ -77,3 +77,8 @@ class AssignAgent(BaseModel):
     chat_room = models.ForeignKey(Chatroom, on_delete=models.CASCADE, null=True, blank=True)
     user = models.ForeignKey(User, on_delete=models.CASCADE, null=True, blank=True)
     ended = models.BooleanField(default=False, blank=True, null=True)
+
+class Supportquery(BaseModel):
+    name = models.CharField(max_length=255, blank=True, null=True)
+    phone_no = models.CharField(max_length=50, blank=True, null=True)
+    query = models.CharField(max_length=255, blank=True, null=True)
