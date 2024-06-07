@@ -385,7 +385,7 @@ class CallStartAPI(APIView):
 
         query = CallStarted.objects.filter(user=user_profile, astrologer=astro_profile, ended_at=None)
 
-        serializer = CallStartedPOSTSerializer(query, {"user":user_profile.id, "astrologer":astro_profile.id,"ended_at":timezone.now()})
+        serializer = CallStartedPOSTSerializer(query, {"user":user_profile.id, "astrologer":astro_profile.id,"ended_at":timezone.now()}, many=True)
 
         if not serializer.is_valid():
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
@@ -410,6 +410,7 @@ class DeductBalance(APIView):
         new_amount_astro = astro_wallet.amount + astro_charge
         astro_wallet.update(amount=new_amount_astro)
         call_started.astro_charge = new_amount_astro
+        call_started.ended_at = timezone.now()
         call_started.save()
 
         user_wallet = Wallet.objects.filter(user_profile=call_started.user)
