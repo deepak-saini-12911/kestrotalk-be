@@ -92,35 +92,21 @@ class ChatHistoryApi(APIView):
 class ChatHistoryListApi(APIView):
     permission_classes = [IsAuthenticated]
 
-    # def get(self, request):
-    #     user_profile = request.GET.get("user")
-    #     astro_profile = request.GET.get("astrologer")
-    #     if user_profile:
-    #         user_profile = UserProfile.objects.get(pk=user_profile)
-    #         chat_list = ChatStarted.objects.filter(user=user_profile)
-    #     else:
-    #         astro_profile = AstrologerProfile.objects.get(pk=astro_profile)
-    #         chat_list = ChatStarted.objects.filter(astrologer=astro_profile)
-
-    #     distinct_chat_list = chat_list.values('user', 'astrologer').distinct()
-    #     serializer = ChatStartedSerializer(chat_list, many=True)
-
-    #     return Response(serializer.data)
     def get(self, request):
-        user_profile_id = request.GET.get("user")
-        astro_profile_id = request.GET.get("astrologer")
-
-        if user_profile_id:
-            user_profile = UserProfile.objects.get(pk=user_profile_id)
-            subquery = ChatStarted.objects.filter(user=user_profile).order_by('astrologer', '-created_at').distinct('astrologer')
+        user_profile = request.GET.get("user")
+        astro_profile = request.GET.get("astrologer")
+        if user_profile:
+            user_profile = UserProfile.objects.get(pk=user_profile)
+            chat_list = ChatStarted.objects.filter(user=user_profile)
         else:
-            astro_profile = AstrologerProfile.objects.get(pk=astro_profile_id)
-            subquery = ChatStarted.objects.filter(astrologer=astro_profile).order_by('user', '-created_at').distinct('user')
+            astro_profile = AstrologerProfile.objects.get(pk=astro_profile)
+            chat_list = ChatStarted.objects.filter(astrologer=astro_profile)
 
-        chat_list = ChatStarted.objects.filter(id__in=Subquery(subquery.values('id')))
+        distinct_chat_list = chat_list.values('user', 'astrologer').distinct()
         serializer = ChatStartedSerializer(chat_list, many=True)
 
         return Response(serializer.data)
+   
 
 class CallHistoryListApi(APIView):
     permission_classes = [IsAuthenticated]
