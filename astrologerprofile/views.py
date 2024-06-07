@@ -196,7 +196,8 @@ class ReviewsApiview(APIView):
     def post(self, request, format=None):
             current_user = request.user
             mutable_data = request.data.copy()
-            mutable_data['user_profile'] = current_user.userprofile.id 
+            if 'user_profile' not in mutable_data:
+                mutable_data['user_profile'] = current_user.userprofile.id 
             
             serializer = ReviewsSerializers(data=mutable_data)
 
