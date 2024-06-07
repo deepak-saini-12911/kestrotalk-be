@@ -9,7 +9,8 @@ from rest_framework.views import APIView
 from django.db.models import Avg, Count
 from django.shortcuts import get_object_or_404
 from userprofile.models import UserProfile, Wallet
-
+from chat.fcm_manager import sendPush
+from account.models import User, FCMTokens
 # Create your views here.
 
 class AstrologerProfileApiview(APIView):
@@ -137,6 +138,28 @@ class AstrologerParticularProfileApiview(APIView):
             'message': 'Astrologer Profile updated Successfully',
             'data': serializer.data
         }
+        msg = ""
+        if 'chat' in request.data:
+            if request.data['chat']:
+                msg = 'Astrologer is now avaliable for chats.'
+        if 'call' in request.data:
+            if request.data['call']:
+                msg = 'Astrologer is now avaliable for calls.'
+        
+        if 'video_call' in request.data:
+            if request.data['video_call']:
+                msg = 'Astrologer is now avaliable for video calls.'
+
+        if msg!="":
+            users = User.objects.filter(user=True)
+            tokens = FCMTokens.objects.filter(user__in=users)
+            fcm_tokens = [i.device_token for i in tokens]
+            
+            try:      
+                sendPush(AstrologerProfile_to_update.name, msg, fcm_tokens)
+            except:
+                print("Failed to send notifications.")
+                
         return Response(response_data, status=status.HTTP_200_OK)
 
         

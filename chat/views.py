@@ -3,8 +3,8 @@ from rest_framework.views import APIView
 from rest_framework.permissions import AllowAny,IsAuthenticated
 # Create your views here.
 from rest_framework import generics
-from .models import Message, Chatroom, NotificationStore, ChatStarted, CallStarted, TempCallToken, UserDetails, Supportquery
-from .serializer import MessageSerializer, ChatRoomSerializer, NotificationStoreSerializer, ChatStartedSerializer, CallStartedSerializer, TempCallTokenSerializer, UserDetailsSerializer, CallStartedPOSTSerializer, MsgImagesSerializer, SupportquerySerializer
+from .models import Message, Chatroom, NotificationStore, ChatStarted, CallStarted, TempCallToken, UserDetails, Supportquery, LiveSession
+from .serializer import MessageSerializer, ChatRoomSerializer, NotificationStoreSerializer, ChatStartedSerializer, CallStartedSerializer, TempCallTokenSerializer, UserDetailsSerializer, CallStartedPOSTSerializer, MsgImagesSerializer, SupportquerySerializer, LiveSessionSerializer
 from userprofile.models import UserProfile, Wallet
 from userprofile.serializer import UserProfileSerializers
 from astrologerprofile.models import AstrologerProfile
@@ -620,4 +620,39 @@ class SupportqueryApi(APIView):
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
         
         serializer.save()
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+class LiveSessionApi(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        pk = request.GET.get('pk')
+        if pk:
+            live_session = LiveSession.objects.get(id=pk)
+            serializer = LiveSessionSerializer(live_session)
+        else:
+            live_session = LiveSession.objects.all()
+            serializer = LiveSessionSerializer(live_session, many=True)
+        
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+    def post(self,request):
+
+        serializer = LiveSessionSerializer(data={"user":request.user.id})
+        
+        if not serializer.is_valid():
+            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+        serialzier.save()
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+    def patch(self, request):
+        pk = request.GET.get('pk')
+        live_session = LiveSession.objects.get(id=pk)
+        serializer = LiveSessionSerializer(live_session, data={'end':timezone.now()}, partial=True)
+
+        if not serializer.is_valid():
+            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+        serialzier.save()
         return Response(serializer.data, status=status.HTTP_200_OK)

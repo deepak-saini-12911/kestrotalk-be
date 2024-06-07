@@ -82,3 +82,9 @@ class Supportquery(BaseModel):
     name = models.CharField(max_length=255, blank=True, null=True)
     phone_no = models.CharField(max_length=50, blank=True, null=True)
     query = models.CharField(max_length=255, blank=True, null=True)
+
+class LiveSession(BaseModel):
+    user = models.ForeignKey(User, on_delete=models.CASCADE, null=True, blank=True)
+    start = models.DateTimeField(auto_now_add=True, null=True, blank=True)
+    end = models.DateTimeField(null=True, blank=True)
+    live_room = models.CharField(max_length=255,unique=True, default=uuid.uuid4)
