@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from .models import Gifts
+from .models import Gifts, SendGift
 
 # register serializers
 class GiftsSerializers(serializers.ModelSerializer):
@@ -12,3 +12,9 @@ class GiftsSerializers(serializers.ModelSerializer):
         return response
     def get_user_name(self, instance):
         return instance.user.first_name if instance.user else None
+
+class SendGiftSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = SendGift
+        fields = '__all__'
+        

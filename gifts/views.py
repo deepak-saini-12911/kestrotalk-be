@@ -2,7 +2,7 @@ from django.shortcuts import render
 from .models import *
 from .serializer import *
 from rest_framework.views import APIView
-from rest_framework.permissions import AllowAny
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from django.http.response import Http404
 from rest_framework.response import Response
 from rest_framework import status
@@ -34,38 +34,24 @@ class GiftsAPIview(APIView):
                 return Response(response_data)
                 
     def post(self, request, format=None):
-        current_user = request.user
-        mutable_data = request.data.copy()
-        mutable_data['user'] = current_user.id 
-        
-        serializer = GiftsSerializers(data=mutable_data)
-        user_profile = UserProfile.objects.get(user=current_user)
-        user_wallet = Wallet.objects.get(user=user_profile)
-        amount = user_wallet.amount
-        if amount<price:
-            return Response({"error":"Insufficient balance."})
-        
-        user_wallet.amount = amount-price
-        user_wallet.save()
+            current_user = request.user
+            mutable_data = request.data.copy()
+            mutable_data['user'] = current_user.id 
+            
+            serializer = GiftsSerializers(data=mutable_data)
 
-        astro_profile = AstrologerProfile.objects.get(id=mutable_data['astrologer'])
-        astro_wallet = Wallet.objects.get(user=astro_profile.user)
-        amount = astro_wallet.amount
-        astro_wallet.amount = amount+price
-        astro_wallet.save()
-        
-        # Check if the data passed is valid
-        serializer.is_valid(raise_exception=True)
-        serializer.save()
-        # Return Response to User
+            # Check if the data passed is valid
+            serializer.is_valid(raise_exception=True)
+            serializer.save()
+            # Return Response to User
 
-        response = Response()
+            response = Response()
 
-        response.data = {
-            'message': 'Gifts saved Successfully',
-            'data': serializer.data
-        }
-        return response
+            response.data = {
+                'message': 'Gifts saved Successfully',
+                'data': serializer.data
+            }
+            return response
     
     def patch(self, request, pk=None, format=None):
            
@@ -91,6 +77,42 @@ class GiftsAPIview(APIView):
         })
     
 
+class SendGiftAPI(APIView):
+    permission_classes = [IsAuthenticated]
 
+    def post(self, request, format=None):
+        current_user = request.user
+        mutable_data = request.data.copy()
+        
+        gift = Gifts.objects.get(id=mutable_data['gift'])
+        price = gift.price
+        serializer = GiftsSerializers(data=mutable_data)
+        user_profile = UserProfile.objects.get(pk=mutable_data['user'])
+        user_wallet = Wallet.objects.get(user=user_profile)
+        amount = user_wallet.amount
+        if amount<price:
+            return Response({"error":"Insufficient balance."})
+        
+        user_wallet.amount = amount-price
+        user_wallet.save()
+
+        astro_profile = AstrologerProfile.objects.get(id=mutable_data['astrologer'])
+        astro_wallet = Wallet.objects.get(user=astro_profile.user)
+        amount = astro_wallet.amount
+        astro_wallet.amount = amount+price
+        astro_wallet.save()
+        
+        # Check if the data passed is valid
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        # Return Response to User
+
+        response = Response()
+
+        response.data = {
+            'message': 'Gifts sent Successfully',
+            'data': serializer.data
+        }
+        return response
 
 
