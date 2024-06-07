@@ -651,10 +651,11 @@ class LiveSessionApi(APIView):
         tokens = FCMTokens.objects.filter(user__in=users)
         fcm_tokens = [i.device_token for i in tokens]
         Astrologerprofile = AstrologerProfile.objects.get(user=request.user)
-        try:      
-            sendPush(Astrologerprofile.name, "Live Session has started.", fcm_tokens, serializer.data)
-        except:
-            print("Failed to send notifications.")
+        try:
+            payload = {str(i):str(j) for i, j in serializer.data.items()}
+            sendPush(Astrologerprofile.name, f"{Astrologerprofile.name} has started Live Session.", fcm_tokens, payload)
+        except Exception as e:
+            print("Failed to send notifications.", e)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
     def patch(self, request):
