@@ -634,7 +634,7 @@ class LiveSessionApi(APIView):
             live_session = LiveSession.objects.get(id=pk)
             serializer = LiveSessionSerializer(live_session)
         else:
-            live_session = LiveSession.objects.all()
+            live_session = LiveSession.objects.filter(end=None)
             serializer = LiveSessionSerializer(live_session, many=True)
         
         return Response(serializer.data, status=status.HTTP_200_OK)
