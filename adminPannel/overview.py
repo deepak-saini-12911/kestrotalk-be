@@ -95,7 +95,7 @@ class TotalEarningOfAstrloger(APIView):
         start_of_month = today.replace(day=1)
 
         # Calculate lifetime, monthly, and today's earnings grouped by user
-        earnings = Wallet.objects.filter(user_profile=None).values('user__first_name').annotate(
+        earnings = Wallet.objects.filter(user_profile=None).values('name').annotate(
             lifetime_earnings=Sum('amount'),
             monthly_earnings=Sum('amount', filter=Q(created_at__gte=start_of_month)),
             todays_earnings=Sum('amount', filter=Q(created_at__date=today))
