@@ -304,7 +304,7 @@ class ChatConsumer(AsyncWebsocketConsumer):
             astro_wallet = Wallet.objects.get(user=astro, user_profile=None)
             new_amount_astro = astro_wallet.amount + astro_charge
             astro_wallet.amount=new_amount_astro
-            last_query.astro_charge = new_amount_astro
+            last_query.astro_charge = astro_charge
             astro_wallet.save()
             last_query.save()
 
