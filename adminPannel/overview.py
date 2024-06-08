@@ -68,7 +68,7 @@ class TotalNumberOfChats(APIView):
     def get(self, request, format=None):
         total_chats = AstrologerProfile.objects.aggregate(total_chats=Sum('total_number_of_min_chat_with_user'))['total_chats'] or 0
         
-        user_chats = AstrologerProfile.objects.values('user__first_name').annotate(total_user_chats=Sum('total_number_of_min_chat_with_user'))
+        user_chats = AstrologerProfile.objects.values('name').annotate(total_user_chats=Sum('total_number_of_min_chat_with_user'))
 
         page = request.query_params.get('page')
         if page:
