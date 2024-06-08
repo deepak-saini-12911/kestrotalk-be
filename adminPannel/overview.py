@@ -101,6 +101,36 @@ class TotalEarningOfAstrloger(APIView):
         #     monthly_earnings=Sum('amount', filter=Q(created_at__gte=start_of_month)),
         #     todays_earnings=Sum('amount', filter=Q(created_at__date=today))
         # )
+        if not astrologer and not user:
+        # Calculate total earnings from chats
+            total_chat_earnings = ChatStarted.objects.aggregate(
+                total_lifetime_earnings=Sum('astro_charge'),
+                total_monthly_earnings=Sum('astro_charge', filter=Q(started_at__gte=start_of_month)),
+                total_todays_earnings=Sum('astro_charge', filter=Q(started_at__date=today))
+            )
+
+            # Calculate total earnings from calls
+            total_call_earnings = CallStarted.objects.aggregate(
+                total_lifetime_earnings=Sum('astro_charge'),
+                total_monthly_earnings=Sum('astro_charge', filter=Q(started_at__gte=start_of_month)),
+                total_todays_earnings=Sum('astro_charge', filter=Q(started_at__date=today))
+            )
+
+            # Combine the total earnings
+            total_earnings = {
+                'total_chat_lifetime_earnings': total_chat_earnings['total_lifetime_earnings'] or 0,
+                'total_chat_monthly_earnings': total_chat_earnings['total_monthly_earnings'] or 0,
+                'total_chat_todays_earnings': total_chat_earnings['total_todays_earnings'] or 0,
+                'total_call_lifetime_earnings': total_call_earnings['total_lifetime_earnings'] or 0,
+                'total_call_monthly_earnings': total_call_earnings['total_monthly_earnings'] or 0,
+                'total_call_todays_earnings': total_call_earnings['total_todays_earnings'] or 0,
+                'total_lifetime_earnings': (total_chat_earnings['total_lifetime_earnings'] or 0) + (total_call_earnings['total_lifetime_earnings'] or 0),
+                'total_monthly_earnings': (total_chat_earnings['total_monthly_earnings'] or 0) + (total_call_earnings['total_monthly_earnings'] or 0),
+                'total_todays_earnings': (total_chat_earnings['total_todays_earnings'] or 0) + (total_call_earnings['total_todays_earnings'] or 0),
+            }
+
+            return Response(total_earnings) 
+
         earnings = defaultdict(lambda: defaultdict(lambda: {
             'lifetime_earnings': 0,
             'monthly_earnings': 0,
@@ -119,22 +149,30 @@ class TotalEarningOfAstrloger(APIView):
             monthly_earnings=Sum('astro_charge', filter=Q(started_at__gte=start_of_month)),
             todays_earnings=Sum('astro_charge', filter=Q(started_at__date=today))
         )
-
+        multi_val = 1
+        if not astrologer and user:
+            multi_val = 2
         # Combine chat earnings
         for chat in chat_earnings:
             astrologer_name = chat['astrologer__name']
             user_name = chat['user__full_name']
-            earnings[astrologer_name][user_name]['lifetime_earnings'] += chat['lifetime_earnings'] or 0
-            earnings[astrologer_name][user_name]['monthly_earnings'] += chat['monthly_earnings'] or 0
-            earnings[astrologer_name][user_name]['todays_earnings'] += chat['todays_earnings'] or 0
+            if chat['lifetime_earnings']:
+                earnings[astrologer_name][user_name]['lifetime_earnings'] += chat['lifetime_earnings'] * multi_val or 0
+            if chat['monthly_earnings']:
+                earnings[astrologer_name][user_name]['monthly_earnings'] += chat['monthly_earnings'] * multi_val or 0
+            if chat['todays_earnings']:
+                earnings[astrologer_name][user_name]['todays_earnings'] += chat['todays_earnings'] * multi_val or 0
 
         # Combine call earnings
         for call in call_earnings:
             astrologer_name = call['astrologer__name']
             user_name = call['user__full_name']
-            earnings[astrologer_name][user_name]['lifetime_earnings'] += call['lifetime_earnings'] or 0
-            earnings[astrologer_name][user_name]['monthly_earnings'] += call['monthly_earnings'] or 0
-            earnings[astrologer_name][user_name]['todays_earnings'] += call['todays_earnings'] or 0
+            if call['lifetime_earnings']:
+                earnings[astrologer_name][user_name]['lifetime_earnings'] += call['lifetime_earnings'] * multi_val or 0
+            if call['monthly_earnings']:
+                earnings[astrologer_name][user_name]['monthly_earnings'] += call['monthly_earnings'] * multi_val or 0
+            if call['todays_earnings']:
+                earnings[astrologer_name][user_name]['todays_earnings'] += call['todays_earnings'] * multi_val or 0
 
         # Convert to list of dicts if needed
         earnings = [
