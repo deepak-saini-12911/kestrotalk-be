@@ -13,8 +13,8 @@ from django.db.models import Sum
 from django.utils import timezone
 from django.db.models import Sum, Q
 from django.db.models import Count
-
-
+from chat.models import ChatStarted, CallStarted
+from collections import defaultdict
 class TotalNumberOfuser(APIView):
     permission_classes = [IsAuthenticated]
 
@@ -93,14 +93,60 @@ class TotalEarningOfAstrloger(APIView):
     def get(self, request, format=None):
         today = timezone.now().date()
         start_of_month = today.replace(day=1)
-
+        astrologer = request.GET.get('astrologer')
+        user = request.GET.get('user')
         # Calculate lifetime, monthly, and today's earnings grouped by user
-        earnings = Wallet.objects.filter(user_profile=None).values('name').annotate(
-            lifetime_earnings=Sum('amount'),
-            monthly_earnings=Sum('amount', filter=Q(created_at__gte=start_of_month)),
-            todays_earnings=Sum('amount', filter=Q(created_at__date=today))
+        # earnings = Wallet.objects.filter(user_profile=None).values('name').annotate(
+        #     lifetime_earnings=Sum('amount'),
+        #     monthly_earnings=Sum('amount', filter=Q(created_at__gte=start_of_month)),
+        #     todays_earnings=Sum('amount', filter=Q(created_at__date=today))
+        # )
+        earnings = defaultdict(lambda: defaultdict(lambda: {
+            'lifetime_earnings': 0,
+            'monthly_earnings': 0,
+            'todays_earnings': 0
+        }))
+        # Calculate chat earnings
+        chat_earnings = ChatStarted.objects.filter(Q(astrologer=astrologer) | Q(user=user)).values('astrologer__name', 'user__full_name').annotate(
+            lifetime_earnings=Sum('astro_charge'),
+            monthly_earnings=Sum('astro_charge', filter=Q(started_at__gte=start_of_month)),
+            todays_earnings=Sum('astro_charge', filter=Q(started_at__date=today))
         )
 
+        # Calculate call earnings
+        call_earnings = CallStarted.objects.filter(Q(astrologer=astrologer) | Q(user=user)).values('astrologer__name', 'user__full_name').annotate(
+            lifetime_earnings=Sum('astro_charge'),
+            monthly_earnings=Sum('astro_charge', filter=Q(started_at__gte=start_of_month)),
+            todays_earnings=Sum('astro_charge', filter=Q(started_at__date=today))
+        )
+
+        # Combine chat earnings
+        for chat in chat_earnings:
+            astrologer_name = chat['astrologer__name']
+            user_name = chat['user__full_name']
+            earnings[astrologer_name][user_name]['lifetime_earnings'] += chat['lifetime_earnings'] or 0
+            earnings[astrologer_name][user_name]['monthly_earnings'] += chat['monthly_earnings'] or 0
+            earnings[astrologer_name][user_name]['todays_earnings'] += chat['todays_earnings'] or 0
+
+        # Combine call earnings
+        for call in call_earnings:
+            astrologer_name = call['astrologer__name']
+            user_name = call['user__full_name']
+            earnings[astrologer_name][user_name]['lifetime_earnings'] += call['lifetime_earnings'] or 0
+            earnings[astrologer_name][user_name]['monthly_earnings'] += call['monthly_earnings'] or 0
+            earnings[astrologer_name][user_name]['todays_earnings'] += call['todays_earnings'] or 0
+
+        # Convert to list of dicts if needed
+        earnings = [
+            {
+                'astrologer_name': astrologer_name,
+                'user_name': user_name,
+                **earnings_data
+            }
+            for astrologer_name, user_earnings in earnings.items()
+            for user_name, earnings_data in user_earnings.items()
+        ]
+        
         page = request.query_params.get('page')
         if page:
             paginator = CommonPagination()
