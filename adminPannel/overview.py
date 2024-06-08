@@ -44,7 +44,7 @@ class TotalNumberOfCalls(APIView):
     def get(self, request, format=None):
         total_calls = AstrologerProfile.objects.aggregate(total_calls=models.Sum('total_number_of_call_chat_with_user'))['total_calls'] or 0
         
-        user_calls = AstrologerProfile.objects.values('name').annotate(total_user_calls=models.Sum('total_number_of_call_chat_with_user'))
+        user_calls = AstrologerProfile.objects.values('user__first_name').annotate(total_user_calls=models.Sum('total_number_of_call_chat_with_user'))
 
         page = request.query_params.get('page')
         if page:
@@ -95,7 +95,7 @@ class TotalEarningOfAstrloger(APIView):
         start_of_month = today.replace(day=1)
 
         # Calculate lifetime, monthly, and today's earnings grouped by user
-        earnings = Wallet.objects.filter(user_profile=None).values('name').annotate(
+        earnings = Wallet.objects.filter(user_profile=None).values('user__first_name').annotate(
             lifetime_earnings=Sum('amount'),
             monthly_earnings=Sum('amount', filter=Q(created_at__gte=start_of_month)),
             todays_earnings=Sum('amount', filter=Q(created_at__date=today))
@@ -123,9 +123,9 @@ class TotalSpendingMoneyByUser(APIView):
 
         # Calculate lifetime, monthly, and today's earnings grouped by user
         spending = Wallet.objects.filter(user=None).values('user__first_name').annotate(
-            lifetime_earnings=Sum('amount'),
-            monthly_earnings=Sum('amount', filter=Q(created_at__gte=start_of_month)),
-            todays_earnings=Sum('amount', filter=Q(created_at__date=today))
+            lifetime_spending=Sum('amount'),
+            monthly_spending=Sum('amount', filter=Q(created_at__gte=start_of_month)),
+            todays_spending=Sum('amount', filter=Q(created_at__date=today))
         )
 
         page = request.query_params.get('page')
