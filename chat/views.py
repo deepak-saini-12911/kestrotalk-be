@@ -3,8 +3,8 @@ from rest_framework.views import APIView
 from rest_framework.permissions import AllowAny,IsAuthenticated
 # Create your views here.
 from rest_framework import generics
-from .models import Message, Chatroom, NotificationStore, ChatStarted, CallStarted, TempCallToken, UserDetails
-from .serializer import MessageSerializer, ChatRoomSerializer, NotificationStoreSerializer, ChatStartedSerializer, CallStartedSerializer, TempCallTokenSerializer, UserDetailsSerializer, CallStartedPOSTSerializer, MsgImagesSerializer
+from .models import Message, Chatroom, NotificationStore, ChatStarted, CallStarted, TempCallToken, UserDetails, Supportquery, LiveSession
+from .serializer import MessageSerializer, ChatRoomSerializer, NotificationStoreSerializer, ChatStartedSerializer, CallStartedSerializer, TempCallTokenSerializer, UserDetailsSerializer, CallStartedPOSTSerializer, MsgImagesSerializer, SupportquerySerializer, LiveSessionSerializer
 from userprofile.models import UserProfile, Wallet
 from userprofile.serializer import UserProfileSerializers
 from astrologerprofile.models import AstrologerProfile
@@ -309,28 +309,41 @@ class GenerateAgoraToken(APIView):
         #     'utf-8'))['channelName']
         channelName = request.data['channelName']
         # userAccount = request.user.phone_no
-        expireTimeInSeconds = 3600 * 24
+        expireTimeInSeconds = 3600 * 2
         currentTimestamp = int(time.time())
         privilegeExpiredTs = currentTimestamp + expireTimeInSeconds
 
         token = RtcTokenBuilder.buildTokenWithUid(
             appID, appCertificate, channelName, 0, Role_Publisher, privilegeExpiredTs)
         chat_room = channelName[:8]+"-"+channelName[8:12]+"-"+channelName[12:16]+"-"+channelName[16:20]+"-"+channelName[20:]
-        chatroom = Chatroom.objects.get(room_code=chat_room)
-        temp_token = TempCallToken.objects.filter(chatroom=chatroom)
+        chat_check = True
+        try:
+            chatroom = Chatroom.objects.get(room_code=chat_room)
+            temp_token = TempCallToken.objects.filter(chatroom=chatroom)
+        except:
+            livesession = LiveSession.objects.get(live_room=chat_room)
+            temp_token = TempCallToken.objects.filter(livesession=livesession)
+            chat_check = False
+
         if len(temp_token)>0:
             temp_token = temp_token.last()
             print(temp_token.created_at-timezone.now())
-            if (temp_token.created_at-timezone.now()).total_seconds() >= 3600:
+            if (temp_token.created_at-timezone.now()).total_seconds() >= 3600*2:
                 temp_token.delete()
-                serializer = TempCallTokenSerializer(data={"chatroom":chatroom.id, "call_token":token})
+                if chat_check:
+                    serializer = TempCallTokenSerializer(data={"chatroom":chatroom.id, "call_token":token})
+                else:
+                    serializer = TempCallTokenSerializer(data={"livesession":livesession.id, "call_token":token})
                 if not serializer.is_valid():
                     return Response({"error":serializer.errors}, status=status.HTTP_400_BAD_REQUEST)
                 serializer.save()
             else:
                 token = temp_token.call_token
         else:
-            serializer = TempCallTokenSerializer(data={"chatroom":chatroom.id, "call_token":token})
+            if chat_check:
+                serializer = TempCallTokenSerializer(data={"chatroom":chatroom.id, "call_token":token})
+            else:
+                serializer = TempCallTokenSerializer(data={"livesession":livesession.id, "call_token":token})
             if not serializer.is_valid():
                 return Response({"error":serializer.errors}, status=status.HTTP_400_BAD_REQUEST)
             serializer.save()        
@@ -383,9 +396,9 @@ class CallStartAPI(APIView):
         astro = User.objects.get(phone_no=request.data['astrologer'])
         astro_profile = AstrologerProfile.objects.get(user=astro)
 
-        query = CallStarted.objects.get(user=user_profile, astrologer=astro_profile, ended_at=None)
+        query = CallStarted.objects.filter(user=user_profile, astrologer=astro_profile, ended_at=None)
 
-        serializer = CallStartedPOSTSerializer(query, {"user":user_profile.id, "astrologer":astro_profile.id,"ended_at":timezone.now()})
+        serializer = CallStartedPOSTSerializer(query, {"user":user_profile.id, "astrologer":astro_profile.id,"ended_at":timezone.now()}, many=True)
 
         if not serializer.is_valid():
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
@@ -401,20 +414,24 @@ class DeductBalance(APIView):
         astro = User.objects.get(phone_no=request.data['astrologer'])
         astro_profile = AstrologerProfile.objects.get(user=astro)
 
-        call_started = CallStarted.objects.filter(astrologer=astro_profile, ended_at=True).last()
-        mins = (timezone.now() - last_query.started_at).total_seconds() / 60
+        call_started = CallStarted.objects.filter(astrologer=astro_profile, ended_at=None).last()
+        mins = (timezone.now() - call_started.started_at).total_seconds() / 60
         rate = astro_profile.charges_per_min
         astro_charge = mins*rate
         user_charges = astro_charge*2
-        astro_wallet = Wallet.objects.filter(user=astro)
+        astro_wallet = Wallet.objects.get(user=astro)
         new_amount_astro = astro_wallet.amount + astro_charge
-        astro_wallet.update(amount=new_amount_astro)
-        call_started.astro_charge = new_amount_astro
+        astro_wallet.amount=new_amount_astro
+        astro_wallet.save()
+
+        call_started.astro_charge = astro_charge
+        call_started.ended_at = timezone.now()
         call_started.save()
 
-        user_wallet = Wallet.objects.filter(user_profile=call_started.user)
+        user_wallet = Wallet.objects.get(user_profile=call_started.user)
         new_amount_user = user_wallet.amount - user_charges
-        user_wallet.update(amount=new_amount_user)
+        user_wallet.amount=new_amount_user
+        user_wallet.save()
 
         return Response({"message":f"Called ended, Balance of Rs. {user_charges} has been deducted from your wallet."}, status=status.HTTP_201_CREATED)
 
@@ -567,7 +584,7 @@ class ChatRoomSupportApi(APIView):
             fcm_token = [i.device_token for i in token_query if i.device_token!=""]
             fcm_tokens += fcm_token
             notification_data.append({"sent_to":user, "head":"New Support Chat", "message":f"A customer is waiting for support with chat id:{data['room_code']}."})
-        notiserializer = NotificationStoreSerializer(data=notification_data, many=Trues)
+        notiserializer = NotificationStoreSerializer(data=notification_data, many=True)
         if notiserializer.is_valid():
             notiserializer.save()
         try:
@@ -598,3 +615,69 @@ class AssignAgentView(APIView):
 
             serializer.save()
             return Response(serializer.data, status=status.HTTP_200_OK)
+
+class SupportqueryApi(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        pk = request.GET.get('pk')
+        if pk:
+            supportquery = Supportquery.objects.get(id=pk)
+            serializer = SupportquerySerializer(supportquery)
+        else:
+            supportquery = Supportquery.objects.all()
+            serializer = SupportquerySerializer(supportquery, many=True)
+        
+        return Response(serializer.data, status=status.HTTP_200_ok)
+
+    def post(self, request):
+        serializer = SupportquerySerializer(data=request.data)
+        if not serializer.is_valid():
+            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+        
+        serializer.save()
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+class LiveSessionApi(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        pk = request.GET.get('pk')
+        if pk:
+            live_session = LiveSession.objects.get(id=pk)
+            serializer = LiveSessionSerializer(live_session)
+        else:
+            live_session = LiveSession.objects.filter(end=None)
+            serializer = LiveSessionSerializer(live_session, many=True)
+        
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+    def post(self,request):
+
+        serializer = LiveSessionSerializer(data={"user":request.user.id})
+        
+        if not serializer.is_valid():
+            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+        serializer.save()
+        users = User.objects.filter(user=True)
+        tokens = FCMTokens.objects.filter(user__in=users)
+        fcm_tokens = [i.device_token for i in tokens]
+        Astrologerprofile = AstrologerProfile.objects.get(user=request.user)
+        try:
+            payload = {str(i):str(j) for i, j in serializer.data.items()}
+            sendPush(Astrologerprofile.name, f"{Astrologerprofile.name} has started Live Session.", fcm_tokens, payload)
+        except Exception as e:
+            print("Failed to send notifications.", e)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+    def patch(self, request):
+        pk = request.GET.get('pk')
+        live_session = LiveSession.objects.get(id=pk)
+        serializer = LiveSessionSerializer(live_session, data={'end':timezone.now()}, partial=True)
+
+        if not serializer.is_valid():
+            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+        serialzier.save()
+        return Response(serializer.data, status=status.HTTP_200_OK)

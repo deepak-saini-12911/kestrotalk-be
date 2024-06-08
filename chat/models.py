@@ -38,10 +38,7 @@ class Chatroom(models.Model):
     room_code = models.CharField(max_length=255,unique=True, default=uuid.uuid4)
     is_support = models.BooleanField(default=False, blank=True, null=True)
 
-class TempCallToken(models.Model):
-    call_token = models.CharField(max_length=255, null=True, blank=True)
-    chatroom = models.ForeignKey(Chatroom, on_delete=models.CASCADE, null=True, blank=True)
-    created_at = models.DateTimeField(auto_now_add=True)
+
 
 class UserDetails(BaseModel):
     user = models.ForeignKey(User, on_delete=models.CASCADE, null=True, blank=True)
@@ -77,3 +74,20 @@ class AssignAgent(BaseModel):
     chat_room = models.ForeignKey(Chatroom, on_delete=models.CASCADE, null=True, blank=True)
     user = models.ForeignKey(User, on_delete=models.CASCADE, null=True, blank=True)
     ended = models.BooleanField(default=False, blank=True, null=True)
+
+class Supportquery(BaseModel):
+    name = models.CharField(max_length=255, blank=True, null=True)
+    phone_no = models.CharField(max_length=50, blank=True, null=True)
+    query = models.CharField(max_length=255, blank=True, null=True)
+
+class LiveSession(BaseModel):
+    user = models.ForeignKey(User, on_delete=models.CASCADE, null=True, blank=True)
+    start = models.DateTimeField(auto_now_add=True, null=True, blank=True)
+    end = models.DateTimeField(null=True, blank=True)
+    live_room = models.CharField(max_length=255,unique=True, default=uuid.uuid4)
+
+class TempCallToken(models.Model):
+    call_token = models.CharField(max_length=255, null=True, blank=True)
+    chatroom = models.ForeignKey(Chatroom, on_delete=models.CASCADE, null=True, blank=True)
+    livesession = models.ForeignKey(LiveSession, on_delete=models.CASCADE, null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)

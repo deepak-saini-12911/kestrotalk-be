@@ -21,4 +21,6 @@ urlpatterns = [
      path('msg-attachment/', UploadImages.as_view(), name='UploadImages'),
      path('get-chatroom-support/', ChatRoomSupportApi.as_view(),name="ChatRoomApi"),
      path('assign-agent/',AssignAgentView.as_view(), name="AssignAgentView"),
+     path('supportquery/',SupportqueryApi.as_view(), name='SupportqueryApi'),
+     path('live-session/',LiveSessionApi.as_view(), name="LiveSessionApi"),
 ]
