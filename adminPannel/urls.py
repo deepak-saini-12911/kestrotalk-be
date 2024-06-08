@@ -3,6 +3,7 @@ from .astrologer import *
 from .blogs import *
 from .pooja import *
 from .overview import *
+from .astrologerReviews import *
 
 
 urlpatterns = [
@@ -23,6 +24,12 @@ urlpatterns = [
      path('total-spending/', TotalSpendingMoneyByUser.as_view(),name="TotalSpendingMoneyByUser"),
      path('total-pooja/', TotalPoojaBooking.as_view(),name="TotalPoojaBooking"),
      # path('pooja/', BookPoojaAPIview.as_view(),name="BookPoojaAPIview"),
+
+
+     path('review-rating/', ReviewsAstrlogerWiseApiview.as_view(),name="ReviewsAstrlogerWiseApiview"),
+     path('message-astrloger/', MessagesByAstrologerApiView.as_view(),name="MessagesByAstrologerApiView"),
+     path('unique-sender/', UniqueSendersByAstrologerApiView.as_view(),name="UniqueSendersByAstrologerApiView"),
+
 
 
 
