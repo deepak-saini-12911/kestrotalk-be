@@ -128,7 +128,9 @@ class TotalEarningOfAstrloger(APIView):
                 'total_monthly_earnings': (total_chat_earnings['total_monthly_earnings'] or 0) + (total_call_earnings['total_monthly_earnings'] or 0),
                 'total_todays_earnings': (total_chat_earnings['total_todays_earnings'] or 0) + (total_call_earnings['total_todays_earnings'] or 0),
             }
-
+            total_earnings = {
+                key: value * 2 for key, value in total_earnings.items()
+            }
             return Response(total_earnings) 
 
         earnings = defaultdict(lambda: defaultdict(lambda: {
