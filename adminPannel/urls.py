@@ -20,6 +20,7 @@ urlpatterns = [
      path('total-calls/', TotalNumberOfCalls.as_view(),name="TotalNumberOfCalls"),
      path('total-chats/', TotalNumberOfChats.as_view(),name="TotalNumberOfChats"),
      path('total-earning/', TotalEarningOfAstrloger.as_view(),name="TotalEarningOfAstrloger"),
+     path('total-spending/', TotalSpendingMoneyByUser.as_view(),name="TotalSpendingMoneyByUser"),
      path('total-pooja/', TotalPoojaBooking.as_view(),name="TotalPoojaBooking"),
      # path('pooja/', BookPoojaAPIview.as_view(),name="BookPoojaAPIview"),
 
