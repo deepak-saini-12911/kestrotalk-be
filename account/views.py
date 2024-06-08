@@ -87,12 +87,13 @@ class OTPVerificationView(APIView):
             return Response({'detail': 'Invalid phone number'}, status=status.HTTP_400_BAD_REQUEST)
         
         # If the OTP is the static OTP "0000", allow login
+        astrologer_profile = None
+        user_profile = None
         if otp == "000000":
             refresh = RefreshToken.for_user(user)
             user_type = "user"
             phone_number = user.phone_no  # Get the phone number of the user
-            astrologer_profile = None
-            user_profile = None
+            
             if user.admin:
                 user_type = "admin"
             elif user.astrologer:
@@ -131,7 +132,7 @@ class OTPVerificationView(APIView):
                 astrologer_profile = user.astrologerprofile_set.first()
             elif user.user:
                 user_type = "user"
-                astrologer_profile = user.astrologerprofile_set.first()
+                user_profile = user.userprofile_set.first()
            
             return Response({
                 'refresh': str(refresh),
@@ -139,6 +140,7 @@ class OTPVerificationView(APIView):
                 'user_type': user_type,
                 'phone_number': phone_number,
                 'astrologer_profile': AstrologerProfileSerializers(astrologer_profile).data if astrologer_profile else None
+                'user_profile': UserProfileSerializers(user_profile).data if user_profile else None
             }, status=status.HTTP_200_OK)
 
         return Response({'detail': 'Invalid OTP'}, status=status.HTTP_400_BAD_REQUEST)
