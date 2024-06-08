@@ -83,12 +83,12 @@ class SendGiftAPI(APIView):
     def post(self, request, format=None):
         current_user = request.user
         mutable_data = request.data.copy()
-        
+        print(mutable_data['gift'])
         gift = Gifts.objects.get(id=mutable_data['gift'])
         price = gift.price
-        serializer = GiftsSerializers(data=mutable_data)
+        serializer = SendGiftSerializer(data=mutable_data)
         user_profile = UserProfile.objects.get(pk=mutable_data['user'])
-        user_wallet = Wallet.objects.get(user=user_profile)
+        user_wallet = Wallet.objects.get(user_profile=user_profile)
         amount = user_wallet.amount
         if amount<price:
             return Response({"error":"Insufficient balance."})
