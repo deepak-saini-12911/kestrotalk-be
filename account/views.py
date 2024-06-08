@@ -18,7 +18,7 @@ from astrologerprofile.serializer import AstrologerProfileSerializers
 from userprofile.serializer import UserProfileSerializers
 from twilio.rest import Client
 from django.conf import settings
-
+from userprofile.models import UserProfile
     
 class Register(generics.GenericAPIView):
     permission_classes = [AllowAny]
@@ -73,6 +73,14 @@ class Register(generics.GenericAPIView):
 class OTPVerificationView(APIView):
     permission_classes = [AllowAny]
 
+    def get_or_create_profile(self, user):
+        user_profile, created = UserProfile.objects.get_or_create(user=user)
+        # if created:
+        #     # Optional: Initialize any default values if needed
+        #     user_profile.full_name = "Default Name"
+        #     user_profile.save()
+        return user_profile
+
     def post(self, request):
         serializer = OTPVerificationSerializers(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -101,7 +109,9 @@ class OTPVerificationView(APIView):
                 astrologer_profile = user.astrologerprofile_set.first()
             elif user.user:
                 user_type = "user"
-                user_profile = user.userprofile_set.first()
+                user_profile = self.get_or_create_profile(user)
+                print(user_profile)
+                print(user)
             return Response({
                 'refresh': str(refresh),
                 'access': str(refresh.access_token),
@@ -132,7 +142,7 @@ class OTPVerificationView(APIView):
                 astrologer_profile = user.astrologerprofile_set.first()
             elif user.user:
                 user_type = "user"
-                user_profile = user.userprofile_set.first()
+                user_profile = self.get_or_create_profile(user)
            
             return Response({
                 'refresh': str(refresh),
