@@ -68,9 +68,9 @@ class AstrologerProfile(BaseModel):
     category_names = models.ManyToManyField(Category,null=True,blank=True)
     gender = models.CharField(max_length=100,null=True,blank=True)
     # chat and calls online, offine 
-    call = models.BooleanField(default=False)
-    chat = models.BooleanField(default=False)
-    video_call = models.BooleanField(default=False)
+    call = models.BooleanField(default=False, null=True, blank=True)
+    chat = models.BooleanField(default=False, null=True, blank=True)
+    video_call = models.BooleanField(default=False, null=True, blank=True)
     chat_time = models.TimeField(null=True,blank=True)  # online time
     call_time = models.TimeField(null=True,blank=True) # online time
     video_call_time = models.TimeField(null=True,blank=True) # online time

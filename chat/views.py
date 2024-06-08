@@ -316,21 +316,34 @@ class GenerateAgoraToken(APIView):
         token = RtcTokenBuilder.buildTokenWithUid(
             appID, appCertificate, channelName, 0, Role_Publisher, privilegeExpiredTs)
         chat_room = channelName[:8]+"-"+channelName[8:12]+"-"+channelName[12:16]+"-"+channelName[16:20]+"-"+channelName[20:]
-        chatroom = Chatroom.objects.get(room_code=chat_room)
-        temp_token = TempCallToken.objects.filter(chatroom=chatroom)
+        chat_check = True
+        try:
+            chatroom = Chatroom.objects.get(room_code=chat_room)
+            temp_token = TempCallToken.objects.filter(chatroom=chatroom)
+        except:
+            livesession = LiveSession.objects.get(live_room=chat_room)
+            temp_token = TempCallToken.objects.filter(livesession=livesession)
+            chat_check = False
+
         if len(temp_token)>0:
             temp_token = temp_token.last()
             print(temp_token.created_at-timezone.now())
             if (temp_token.created_at-timezone.now()).total_seconds() >= 3600*2:
                 temp_token.delete()
-                serializer = TempCallTokenSerializer(data={"chatroom":chatroom.id, "call_token":token})
+                if chat_check:
+                    serializer = TempCallTokenSerializer(data={"chatroom":chatroom.id, "call_token":token})
+                else:
+                    serializer = TempCallTokenSerializer(data={"livesession":livesession.id, "call_token":token})
                 if not serializer.is_valid():
                     return Response({"error":serializer.errors}, status=status.HTTP_400_BAD_REQUEST)
                 serializer.save()
             else:
                 token = temp_token.call_token
         else:
-            serializer = TempCallTokenSerializer(data={"chatroom":chatroom.id, "call_token":token})
+            if chat_check:
+                serializer = TempCallTokenSerializer(data={"chatroom":chatroom.id, "call_token":token})
+            else:
+                serializer = TempCallTokenSerializer(data={"livesession":livesession.id, "call_token":token})
             if not serializer.is_valid():
                 return Response({"error":serializer.errors}, status=status.HTTP_400_BAD_REQUEST)
             serializer.save()        
@@ -634,7 +647,7 @@ class LiveSessionApi(APIView):
             live_session = LiveSession.objects.get(id=pk)
             serializer = LiveSessionSerializer(live_session)
         else:
-            live_session = LiveSession.objects.all()
+            live_session = LiveSession.objects.filter(end=None)
             serializer = LiveSessionSerializer(live_session, many=True)
         
         return Response(serializer.data, status=status.HTTP_200_OK)
@@ -646,15 +659,16 @@ class LiveSessionApi(APIView):
         if not serializer.is_valid():
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
-        serialzier.save()
+        serializer.save()
         users = User.objects.filter(user=True)
         tokens = FCMTokens.objects.filter(user__in=users)
         fcm_tokens = [i.device_token for i in tokens]
         Astrologerprofile = AstrologerProfile.objects.get(user=request.user)
-        try:      
-            sendPush(Astrologerprofile.name, msg, fcm_tokens, serializer.data)
-        except:
-            print("Failed to send notifications.")
+        try:
+            payload = {str(i):str(j) for i, j in serializer.data.items()}
+            sendPush(Astrologerprofile.name, f"{Astrologerprofile.name} has started Live Session.", fcm_tokens, payload)
+        except Exception as e:
+            print("Failed to send notifications.", e)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
     def patch(self, request):
