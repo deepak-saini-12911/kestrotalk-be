@@ -44,7 +44,7 @@ class TotalNumberOfCalls(APIView):
     def get(self, request, format=None):
         total_calls = AstrologerProfile.objects.aggregate(total_calls=models.Sum('total_number_of_call_chat_with_user'))['total_calls'] or 0
         
-        user_calls = AstrologerProfile.objects.values('user__first_name').annotate(total_user_calls=models.Sum('total_number_of_call_chat_with_user'))
+        user_calls = AstrologerProfile.objects.values('name').annotate(total_user_calls=models.Sum('total_number_of_call_chat_with_user'))
 
         page = request.query_params.get('page')
         if page:
