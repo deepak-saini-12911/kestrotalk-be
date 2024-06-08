@@ -139,7 +139,7 @@ class OTPVerificationView(APIView):
                 'access': str(refresh.access_token),
                 'user_type': user_type,
                 'phone_number': phone_number,
-                'astrologer_profile': AstrologerProfileSerializers(astrologer_profile).data if astrologer_profile else None
+                'astrologer_profile': AstrologerProfileSerializers(astrologer_profile).data if astrologer_profile else None,
                 'user_profile': UserProfileSerializers(user_profile).data if user_profile else None
             }, status=status.HTTP_200_OK)
 
