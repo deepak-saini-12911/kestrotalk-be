@@ -30,7 +30,7 @@ class AstrologerProfileFilter(django_filters.FilterSet):
 class UserProfileFilter(django_filters.FilterSet):
     # Example filter for the city field
     full_name = django_filters.CharFilter(field_name='full_name', lookup_expr='icontains')
-    phone_number = django_filters.CharFilter(field_name='user__phone_no', lookup_expr='icontains')
+    phone_no = django_filters.CharFilter(field_name='user__phone_no', lookup_expr='icontains')
 
     class Meta:
         model = UserProfile
