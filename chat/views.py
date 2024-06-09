@@ -197,7 +197,7 @@ class AssignAstroApi(APIView):
                 return Response({"error":"Please recharge to continue chat."})
 
             else:
-                if not user_profile.first_free and astro_profile.free_mins<=15:
+                if not user_profile.first_free and astro_profile.free_mins<=0:
                     return Response({"error":"Astrologer is not available for free chat."})
                 
 
