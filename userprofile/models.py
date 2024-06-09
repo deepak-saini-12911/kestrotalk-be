@@ -13,6 +13,12 @@ class UserProfile(BaseModel):
     current_address = models.CharField(max_length=100,null=True,blank=True)
     pincode = models.IntegerField(null=True,blank=True)
     city_state_address = models.CharField(max_length=100,null=True,blank=True)
+
+    def get_profile_picture_url(self):
+        if self.profile_picture:
+            return self.profile_picture.url
+        else:
+            return static('images/default_profile_picture.jpg')
     # def __str__(self):
     #     return self.full_name
     
@@ -20,8 +26,8 @@ class UserProfile(BaseModel):
 class Wallet(BaseModel):
     user_profile = models.ForeignKey(UserProfile,models.CASCADE,null=True,blank=True)
     user = models.ForeignKey(User,models.CASCADE,null=True,blank=True)  # astrloger wallet
-    payment_done = models.BooleanField(default=False)
-    amount = models.IntegerField(default=0,null=True,blank=True)
+    payment_done = models.BooleanField(default=True)
+    amount = models.IntegerField(default=1,null=True,blank=True)
     amount_finished = models.BooleanField(default=False)
     gst = models.IntegerField(null=True,blank=True)
 
