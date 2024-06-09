@@ -191,15 +191,20 @@ class AssignAstroApi(APIView):
 
             token_query = FCMTokens.objects.filter(user=astro_profile.user)
             fcm_tokens = [i.device_token for i in token_query if i.device_token!=""]
+            
+
+            if mins<5 and user_profile.first_free:
+                return Response({"error":"Please recharge to continue chat."})
+
+            else:
+                if not user_profile.first_free and astro_profile.free_mins<=15:
+                    return Response({"error":"Astrologer is not available for free chat."})
+                
+
             notification_data = {"sent_to":astro_profile.name, "head":"New Chat Request", "message":f"{user_profile.full_name} is waiting in queue for you. With request for {request_for}"}
             notiserializer = NotificationStoreSerializer(data=notification_data)
             if notiserializer.is_valid():
                 notiserializer.save()
-            
-
-            if mins<5:
-                return Response({"error":"Please recharge to continue chat."})
-
             if not serializer.is_valid():
                 return Response(serializer.errors)
 
