@@ -1,5 +1,6 @@
 import django_filters
 from astrologerprofile.models import AstrologerProfile
+from userprofile.models import UserProfile
 
 
 class AstrologerProfileFilter(django_filters.FilterSet):
@@ -24,3 +25,13 @@ class AstrologerProfileFilter(django_filters.FilterSet):
         model = AstrologerProfile
         fields = ['category_name','language', 'specialization','country','celebrity','top_choice','rising_star',
                   'gender','call','chat','emergency_chat','emergency_call','user','phone_no']
+        
+
+class UserProfileFilter(django_filters.FilterSet):
+    # Example filter for the city field
+    full_name = django_filters.CharFilter(field_name='full_name', lookup_expr='icontains')
+    phone_number = django_filters.CharFilter(field_name='user__phone_no', lookup_expr='icontains')
+
+    class Meta:
+        model = UserProfile
+        fields = ['full_name','phone_no']
