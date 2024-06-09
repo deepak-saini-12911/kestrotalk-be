@@ -30,6 +30,9 @@ urlpatterns = [
      path('message-astrloger/', MessagesByAstrologerApiView.as_view(),name="MessagesByAstrologerApiView"),
      path('unique-sender/', UniqueSendersByAstrologerApiView.as_view(),name="UniqueSendersByAstrologerApiView"),
 
+     path('all-users/', AllUsersAdminApiview.as_view(),name="AllUsersAdminApiview"),
+
+
 
 
 

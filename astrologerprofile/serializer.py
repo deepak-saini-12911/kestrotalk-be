@@ -83,6 +83,7 @@ class AstrologerProfileSerializers(serializers.ModelSerializer):
     def to_representation(self, instance):
         response = super().to_representation(instance)
         response['user'] = self.get_user_name(instance)
+        response['user'] = self.get_user_phone(instance)
         charges_per_min = instance.charges_per_min
         if charges_per_min is not None:
             response['charges_per_min'] *= 2  # Double the value
@@ -95,6 +96,12 @@ class AstrologerProfileSerializers(serializers.ModelSerializer):
         user = instance.user
         if user:
             return f"{user.first_name} {user.last_name}"
+        return None
+    
+    def get_user_phone(self, instance):
+        user = instance.user
+        if user:
+            return f"{user.phone_no}"
         return None
 
     def create(self, validated_data):
