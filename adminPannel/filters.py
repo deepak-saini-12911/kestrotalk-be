@@ -19,7 +19,7 @@ class AstrologerProfileFilter(django_filters.FilterSet):
     rising_star = django_filters.BooleanFilter(field_name='top_astrologer__rising_star',lookup_expr='exact')
     rating = django_filters.NumberFilter(field_name='astrologer_reviews__rating', lookup_expr='exact')
     user = django_filters.CharFilter(field_name='user__first_name', lookup_expr='icontains')
-    phone_number = django_filters.CharFilter(field_name='user__phone_no', lookup_expr='icontains')
+    phone_no = django_filters.CharFilter(field_name='user__phone_no', lookup_expr='icontains')
 
     class Meta:
         model = AstrologerProfile
