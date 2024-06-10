@@ -4,6 +4,7 @@ from .blogs import *
 from .pooja import *
 from .overview import *
 from .astrologerReviews import *
+from .userchats import *
 
 
 urlpatterns = [
@@ -32,6 +33,14 @@ urlpatterns = [
 
      path('all-users/', AllUsersAdminApiview.as_view(),name="AllUsersAdminApiview"),
      path('all-users/<int:id>/', AllUsersAdminUpdateAPIView.as_view(),name="AllUsersAdminUpdateAPIView"),
+
+
+     path('unique-sender-user/', UniqueSendersByUserApiView.as_view(),name="UniqueSendersByUserApiView"),
+     path('message-user/', MessagesByUserApiView.as_view(),name="MessagesByUserApiView"),
+
+
+     
+
 
 
 
