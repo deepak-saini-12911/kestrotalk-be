@@ -55,3 +55,18 @@ class AllUsersAdminApiview(generics.ListAPIView):
 
     
 
+
+
+class AstrologerProfileUpdateAPIView(generics.RetrieveUpdateAPIView):
+    permission_classes = [IsAuthenticated,]
+    serializer_class = AstrologerProfileSerializers
+    queryset = AstrologerProfile.objects.all()
+    lookup_field = 'id'  # Assuming you are using 'id' as the lookup field
+
+
+
+class AllUsersAdminUpdateAPIView(generics.RetrieveUpdateAPIView):
+    permission_classes = [IsAuthenticated,]
+    serializer_class = UserProfileSerializers
+    queryset = UserProfile.objects.all()
+    lookup_field = 'id'  # Assuming you are using 'id' as the lookup field
