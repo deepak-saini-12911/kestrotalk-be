@@ -27,30 +27,36 @@ class DailyPredictionAPI(APIView):
                 elif day.lower()=="tomorrow":
                     dte = datetime.today() + timedelta(days=1)
                 dte = dte.date()
-                sign_data = DailyPrediction.objects.filter(created_at=dte).count()
+                # sign_data = DailyPrediction.objects.filter(created_at=dte).count()
+                # print(sign_data)
+                sign_data = False
                 if not sign_data:
                     for i in ['aries', 'leo', 'sagittarius', 'taurus', 'virgo', 'capricorn', 'gemini','libra','aquarius','cancer','scorpio','pisces']:
-                        print(i)
-                        data = get_daily_prediction(i, day)
-                        data = {"daily_prediction":data}
-                        time.sleep(10)
-                        try:
-                            data["created_at"] = dte
-                            # data = {"daily_prediction": {"sign_id": 0,"sign_name": i,"date": "2024-05-05","prediction": "You are up for a challenge today! There is no time to procrastinate. Use your intelligence and ace the task entrusted to you."},"created_at":dte},
-                            if data is None:
-                                return Response({"error":"No data found"}, status=status.HTTP_404_NOT_FOUND)
+                        query = DailyPrediction.objects.filter(created_at=dte, sign=i)
+                        if not len(query)>0:
+                            # sri = DailyPredictionSerializers(query, many=True)
+                            # final_data = final_data+sri.data
+                            data = get_daily_prediction(i, day)
+                            data = {"daily_prediction":data}
+                            time.sleep(10)
                             try:
-                                serializer = DailyPredictionSerializers(data=data)
-                                if not serializer.is_valid():
-                                    return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
-                                
-                                serializer.save()
-                            except Exception as e:
-                                print(e)
+                                data["created_at"] = dte
+                                data['sign'] = i
+                                # data = {"daily_prediction": {"sign_id": 0,"sign_name": i,"date": "2024-05-05","prediction": "You are up for a challenge today! There is no time to procrastinate. Use your intelligence and ace the task entrusted to you."},"created_at":dte},
+                                if data is None:
+                                    return Response({"error":"No data found"}, status=status.HTTP_404_NOT_FOUND)
+                                try:
+                                    serializer = DailyPredictionSerializers(data=data)
+                                    if not serializer.is_valid():
+                                        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+                                    
+                                    serializer.save()
+                                except Exception as e:
+                                    print(e)
+                                    return Response({"error":"Kundali api error."}, status=status.HTTP_400_BAD_REQUEST)
+                            except:
+                                print(data)
                                 return Response({"error":"Kundali api error."}, status=status.HTTP_400_BAD_REQUEST)
-                        except:
-                            print(data)
-                            return Response({"error":"Kundali api error."}, status=status.HTTP_400_BAD_REQUEST)
         else:
             query = DailyPrediction.objects.get(pk=pk)
         
