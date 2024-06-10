@@ -14,14 +14,14 @@ from .filters import UserProfileFilter
 
 class AstrologerProfileAdminApiview(generics.ListAPIView):
     permission_classes = [IsAuthenticated,]
-    serializer_class = UserProfileSerializers
+    serializer_class = AstrologerProfileSerializers
     filter_backends = [DjangoFilterBackend, OrderingFilter, SearchFilter]
     filterset_class = AstrologerProfileFilter
     pagination_class = CommonPagination
 
     def get_queryset(self):
         # user = self.request.user
-        queryset = UserProfile.objects.all().order_by("-created_at")
+        queryset = AstrologerProfile.objects.all().order_by("-created_at")
         return queryset
 
     def list(self, request, *args, **kwargs):
@@ -36,14 +36,14 @@ class AstrologerProfileAdminApiview(generics.ListAPIView):
 
 class AllUsersAdminApiview(generics.ListAPIView):
     permission_classes = [IsAuthenticated,]
-    serializer_class = AstrologerProfileSerializers
+    serializer_class = UserProfileSerializers
     filter_backends = [DjangoFilterBackend, OrderingFilter, SearchFilter]
     filterset_class = UserProfileFilter
     pagination_class = CommonPagination
 
     def get_queryset(self):
         # user = self.request.user
-        queryset = AstrologerProfile.objects.all().order_by("-created_at")
+        queryset = UserProfile.objects.all().order_by("-created_at")
         return queryset
 
     def list(self, request, *args, **kwargs):
