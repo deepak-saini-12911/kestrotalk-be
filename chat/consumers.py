@@ -94,7 +94,7 @@ class ChatConsumer(AsyncWebsocketConsumer):
         query_exists = await self.get_chat_started(astro_profile, user_profile)
         rate = astro_profile.charges_per_min * 2
         print("wallet", (wallet.amount - rate * 5))
-        if (wallet.amount - rate * 5) < 0:
+        if (wallet.amount - rate * 5) < 0 or not user_profile.first_free:
             # await self.channel_layer.group_send(
             #     self.room_group_name,
             #     {
@@ -118,6 +118,18 @@ class ChatConsumer(AsyncWebsocketConsumer):
             # else:
             mins = (timezone.now() - last_query.started_at).total_seconds() / 60
             print(mins)
+            if not user_profile.first_free:
+                if mins>=5:
+                    await self.disconnect(close_code=1000)
+                    await self.end_chat_started(last_query)
+                    return
+                else:
+                    await self.save_message(user_profile, astro_profile, message['message'], last_query, message['from'])
+
+                    await self.send(text_data=json.dumps({
+                        'message': message
+                    }))
+
             if (wallet.amount - rate * mins) <= 0:
                 # await self.self.send(text_data=
                 #     {
@@ -298,20 +310,29 @@ class ChatConsumer(AsyncWebsocketConsumer):
                 sendPush("Chat Ended", "This chat has ended from other end.", tokens)
             except:
                 print("failed to send notification.")
-            rate = astro_profile.charges_per_min
-            astro_charge = mins*rate
-            user_charges = astro_charge*2
-            astro_wallet = Wallet.objects.get(user=astro, user_profile=None)
-            new_amount_astro = astro_wallet.amount + astro_charge
-            astro_wallet.amount=new_amount_astro
-            last_query.astro_charge = astro_charge
-            astro_wallet.save()
-            last_query.save()
+            user_profile = chat_started.user
+            if user_profile.first_free:
+                rate = astro_profile.charges_per_min
+                astro_charge = mins*rate
+                user_charges = astro_charge*2
+                astro_wallet = Wallet.objects.get(user=astro, user_profile=None)
+                new_amount_astro = astro_wallet.amount + astro_charge
+                astro_wallet.amount=new_amount_astro
+                last_query.astro_charge = astro_charge
+                astro_wallet.save()
+                last_query.save()
 
-            user_wallet = Wallet.objects.get(user_profile=last_query.user)
-            new_amount_user = user_wallet.amount - user_charges
-            user_wallet.amount=new_amount_user
-            user_wallet.save()
+                user_wallet = Wallet.objects.get(user_profile=last_query.user)
+                new_amount_user = user_wallet.amount - user_charges
+                user_wallet.amount=new_amount_user
+                user_wallet.save()
+            
+            else:
+                user_profile.first_free = True
+                user_profile.save()
+                free_mins = astro_profile.free_mins
+                astro_profile.free_mins = free_mins - mins
+                astro_profile.save()
 
             return 
         else:

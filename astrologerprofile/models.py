@@ -88,7 +88,7 @@ class AstrologerProfile(BaseModel):
     linkdin = models.URLField(null=True,blank=True)
     youtube_channel = models.URLField(null=True,blank=True)
     website = models.URLField(null=True,blank=True)
-   
+    free_mins = models.IntegerField(default=15, null=True, blank=True)
 
 class Reviews(BaseModel):
     astrologer_reviews = models.ForeignKey(AstrologerProfile,models.CASCADE,blank=True,null=True)
