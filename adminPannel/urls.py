@@ -4,11 +4,12 @@ from .blogs import *
 from .pooja import *
 from .overview import *
 from .astrologerReviews import *
+from .userchats import *
 
 
 urlpatterns = [
      path('astrologer-profile/', AstrologerProfileAdminApiview.as_view(),name="AstrologerProfileAdminApiview"),
-     path('astrologer-profile/<int:pk>/', AstrologerProfileAdminApiview.as_view(),name="AstrologerProfileAdminApiview"),
+     path('astrologer-profile/<int:id>/', AstrologerProfileUpdateAPIView.as_view(),name="AstrologerProfileUpdateAPIView"),
 
      path('blog/', BlogAPIview.as_view(),name="BlogAPIview"),
      path('blog/<int:pk>/', BlogAPIview.as_view(),name="BlogAPIview"),
@@ -31,6 +32,15 @@ urlpatterns = [
      path('unique-sender/', UniqueSendersByAstrologerApiView.as_view(),name="UniqueSendersByAstrologerApiView"),
 
      path('all-users/', AllUsersAdminApiview.as_view(),name="AllUsersAdminApiview"),
+     path('all-users/<int:id>/', AllUsersAdminUpdateAPIView.as_view(),name="AllUsersAdminUpdateAPIView"),
+
+
+     path('unique-sender-user/', UniqueSendersByUserApiView.as_view(),name="UniqueSendersByUserApiView"),
+     path('message-user/', MessagesByUserApiView.as_view(),name="MessagesByUserApiView"),
+
+
+     
+
 
 
 

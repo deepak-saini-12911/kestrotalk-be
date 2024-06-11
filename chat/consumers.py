@@ -331,7 +331,7 @@ class ChatConsumer(AsyncWebsocketConsumer):
                 user_profile.first_free = True
                 user_profile.save()
                 free_mins = astro_profile.free_mins
-                astro_profile.free_mins = free_mins + mins
+                astro_profile.free_mins = free_mins - mins
                 astro_profile.save()
 
             return 
