@@ -269,7 +269,7 @@ class ShowNotificationAPIview(APIView):
 # Define your Django view
 def video_call(request):
     return Agora.as_view(
-        app_id='1161b67f936f4d2cac80767d4390ecea',
+        app_id='1cd2434eb0e04682a8cd9e7a497f0016',
         channel=request.GET.get('room_code')
     )(request)
 
@@ -307,9 +307,9 @@ class GenerateAgoraToken(APIView):
 
     def post(self, request):
         # appID = os.environ.get('AGORA_APP_ID')
-        appID = '1161b67f936f4d2cac80767d4390ecea'
+        appID = '1cd2434eb0e04682a8cd9e7a497f0016'
         # appCertificate = os.environ.get('AGORA_APP_CERTIFICATE')
-        appCertificate = '76ffd91f108b486bb6cc5d4728fca32a'
+        appCertificate = '3ca7b38d6a834f6a9f01e494b59f662b'
         # channelName = json.loads(request.body.decode(
         #     'utf-8'))['channelName']
         channelName = request.data['channelName']
