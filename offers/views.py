@@ -51,7 +51,7 @@ class OffersAPIview(APIView):
             current_user = request.user
             mutable_data = request.data.copy()
             mutable_data['user'] = current_user.id 
-            mutable_data['user'] = AstrologerProfile.objects.get(pk=mutable_data['user']).id
+            mutable_data['user'] = AstrologerProfile.objects.get(user=current_user).id
             serializer = OfferSerializers(data=mutable_data)
 
             # Check if the data passed is valid
