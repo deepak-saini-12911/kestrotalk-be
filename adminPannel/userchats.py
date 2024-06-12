@@ -69,7 +69,7 @@ class UniqueSendersByUserApiView(APIView):
 
         # Serialize the AstrologerProfile instances
         serializer = AstrologerProfileSerializers(unique_astrologers, many=True, context={'request': request})
-        astrologer_data = [{'name': astrologer['name'], 'image': astrologer['profile_picture'], 'astrloger_id':astrologer['id'], user_id: user_id, 'user':True} for astrologer in serializer.data]
+        astrologer_data = [{'name': astrologer['name'], 'image': astrologer['profile_picture'], 'astrloger_id':astrologer['id'], "user_id": user_id, 'user':True} for astrologer in serializer.data]
 
         response_data = {
             'message': 'Unique astrologers retrieved successfully',
