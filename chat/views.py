@@ -314,7 +314,7 @@ class GenerateAgoraToken(APIView):
         #     'utf-8'))['channelName']
         channelName = request.data['channelName']
         # userAccount = request.user.phone_no
-        expireTimeInSeconds = 3600 * 2
+        expireTimeInSeconds = 3600 * 24 * 7
         currentTimestamp = int(time.time())
         privilegeExpiredTs = currentTimestamp + expireTimeInSeconds
 
@@ -332,8 +332,7 @@ class GenerateAgoraToken(APIView):
 
         if len(temp_token)>0:
             temp_token = temp_token.last()
-            print(temp_token.created_at-timezone.now())
-            if (temp_token.created_at-timezone.now()).total_seconds() >= 3600*2:
+            if (timezone.now()-temp_token.created_at).total_seconds() >= expireTimeInSeconds:
                 temp_token.delete()
                 if chat_check:
                     serializer = TempCallTokenSerializer(data={"chatroom":chatroom.id, "call_token":token})
@@ -342,6 +341,7 @@ class GenerateAgoraToken(APIView):
                 if not serializer.is_valid():
                     return Response({"error":serializer.errors}, status=status.HTTP_400_BAD_REQUEST)
                 serializer.save()
+                print(serializer.data)
             else:
                 token = temp_token.call_token
         else:
