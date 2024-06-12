@@ -12,7 +12,8 @@ class ApiTokenTemp(models.Model):
     
 class DailyPrediction(models.Model):
     daily_prediction = models.JSONField(blank=True,null=True)
-    created_at = models.DateField(auto_now=True)
+    sign = models.CharField(max_length=255, blank=True, null=True)
+    created_at = models.DateField(auto_now_add=True)
     
 class Match(models.Model):
     match_details = models.JSONField(blank=True, null=True)

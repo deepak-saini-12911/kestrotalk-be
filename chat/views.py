@@ -269,7 +269,7 @@ class ShowNotificationAPIview(APIView):
 # Define your Django view
 def video_call(request):
     return Agora.as_view(
-        app_id='1161b67f936f4d2cac80767d4390ecea',
+        app_id='1cd2434eb0e04682a8cd9e7a497f0016',
         channel=request.GET.get('room_code')
     )(request)
 
@@ -307,14 +307,14 @@ class GenerateAgoraToken(APIView):
 
     def post(self, request):
         # appID = os.environ.get('AGORA_APP_ID')
-        appID = '1161b67f936f4d2cac80767d4390ecea'
+        appID = '1cd2434eb0e04682a8cd9e7a497f0016'
         # appCertificate = os.environ.get('AGORA_APP_CERTIFICATE')
-        appCertificate = '76ffd91f108b486bb6cc5d4728fca32a'
+        appCertificate = '3ca7b38d6a834f6a9f01e494b59f662b'
         # channelName = json.loads(request.body.decode(
         #     'utf-8'))['channelName']
         channelName = request.data['channelName']
         # userAccount = request.user.phone_no
-        expireTimeInSeconds = 3600 * 2
+        expireTimeInSeconds = 3600 * 24 * 7
         currentTimestamp = int(time.time())
         privilegeExpiredTs = currentTimestamp + expireTimeInSeconds
 
@@ -332,8 +332,7 @@ class GenerateAgoraToken(APIView):
 
         if len(temp_token)>0:
             temp_token = temp_token.last()
-            print(temp_token.created_at-timezone.now())
-            if (temp_token.created_at-timezone.now()).total_seconds() >= 3600*2:
+            if (timezone.now()-temp_token.created_at).total_seconds() >= expireTimeInSeconds:
                 temp_token.delete()
                 if chat_check:
                     serializer = TempCallTokenSerializer(data={"chatroom":chatroom.id, "call_token":token})
@@ -342,6 +341,7 @@ class GenerateAgoraToken(APIView):
                 if not serializer.is_valid():
                     return Response({"error":serializer.errors}, status=status.HTTP_400_BAD_REQUEST)
                 serializer.save()
+                print(serializer.data)
             else:
                 token = temp_token.call_token
         else:
@@ -650,12 +650,15 @@ class LiveSessionApi(APIView):
         pk = request.GET.get('pk')
         if pk:
             live_session = LiveSession.objects.get(id=pk)
+            agora = TempCallToken.objects.get(livesession=live_session)
             serializer = LiveSessionSerializer(live_session)
+            data = serializer.data.copy()
+            data['agora'] = agora.call_token
         else:
             live_session = LiveSession.objects.filter(end=None)
             serializer = LiveSessionSerializer(live_session, many=True)
-        
-        return Response(serializer.data, status=status.HTTP_200_OK)
+            data = serializer.data.copy()
+        return Response(data, status=status.HTTP_200_OK)
 
     def post(self,request):
 

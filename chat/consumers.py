@@ -83,7 +83,7 @@ class ChatConsumer(AsyncWebsocketConsumer):
         if "from" in message:
             message['msg_from'] = message['from']
 
-        print(message)
+        print('here',message)
         user = await self.get_user_by_phone(message['sender'])
         user_profile = await self.get_user_profile(user)
         wallet = await self.get_wallet(user_profile)
@@ -109,7 +109,7 @@ class ChatConsumer(AsyncWebsocketConsumer):
             # )
             await self.disconnect(close_code=1000)
             return
-
+        
         if query_exists:
             last_query = await self.get_last_chat_started_instance(astro_profile, user_profile)
             # last_query = query.last()
@@ -118,6 +118,7 @@ class ChatConsumer(AsyncWebsocketConsumer):
             # else:
             mins = (timezone.now() - last_query.started_at).total_seconds() / 60
             print(mins)
+            print(not user_profile.first_free)
             if not user_profile.first_free:
                 if mins>=5:
                     await self.disconnect(close_code=1000)

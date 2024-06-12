@@ -6,6 +6,7 @@ from rest_framework.permissions import AllowAny
 from django.http.response import Http404
 from rest_framework.response import Response
 from rest_framework import status
+from  astrologerprofile.models import AstrologerProfile
 # Create your views here.
 
 
@@ -50,7 +51,7 @@ class OffersAPIview(APIView):
             current_user = request.user
             mutable_data = request.data.copy()
             mutable_data['user'] = current_user.id 
-            
+            mutable_data['user'] = AstrologerProfile.objects.get(user=current_user).id
             serializer = OfferSerializers(data=mutable_data)
 
             # Check if the data passed is valid
