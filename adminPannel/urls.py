@@ -46,14 +46,5 @@ urlpatterns = [
      path('top-astrloger-post/', TopAstrologerAdminApiview.as_view(),name="TopAstrologerAdminApiview"),
 
      path('top-astrloger/', TopAstrologerAdminGetFilterApiview.as_view(),name="TopAstrologerAdminGetFilterApiview"),
-
-
-     
-
-
-
-
-
-
-  
+     path('astrologer-details/',AstrologerDetailsAPIView.as_view(), name="AstrologerDetailsAPIView"),
 ]
