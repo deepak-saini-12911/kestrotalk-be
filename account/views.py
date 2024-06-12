@@ -1,4 +1,4 @@
-from .serializer import UserSerializers,PasswordResetSerializer,OTPVerificationSerializers, FCMSerializer
+from .serializer import UserSerializers,PasswordResetSerializer,OTPVerificationSerializers, FCMSerializer,UserLoginWithPasswordSerializer
 from rest_framework.response import Response
 from .models import User, FCMTokens # import models
 from rest_framework.permissions import AllowAny,IsAuthenticated
@@ -189,26 +189,14 @@ class ResendOTPAPIview(APIView):
 
         return Response({'detail': 'New OTP sent successfully'}, status=status.HTTP_200_OK)
 
-# class Login(generics.GenericAPIView):
-#     permission_classes = [AllowAny]
-#     # serializer_class = UserLoginSerializer
-#     def generate_otp(self):
-#         return get_random_string(6, '0123456789')
+class LoginPassword(generics.GenericAPIView):
+    permission_classes = [AllowAny]
+    serializer_class = UserLoginWithPasswordSerializer
 
-#     def post(self, request):
-#         phone_no = request.data.get('phone_no')
-        
-#         # Check if the phone number exists in the database
-#         user_exists = User.objects.filter(phone_no=phone_no).exists()
-        
-#         if user_exists:
-#             otp = self.generate_otp()
-#             # Save OTP and its creation time in user instance
-#             user = User.objects.get(phone_no=phone_no)
-#             OneTimePassword.objects.create(user=user, otp=otp)
-#             return Response({'phone_no': phone_no, 'message': 'OTP sent successfully and User exists'}, status=status.HTTP_201_CREATED)
-#         else:
-#             return Response({'detail': 'User with this phone number does not exist'}, status=status.HTTP_404_NOT_FOUND)
+    def post(self, request):
+        serializer = self.serializer_class(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        return Response(serializer.data, status=status.HTTP_200_OK)
         
         
 
