@@ -40,6 +40,7 @@ urlpatterns = [
      path('message-user/', MessagesByUserApiView.as_view(),name="MessagesByUserApiView"),
 
      path('top-astrloger-price/', TopAstrologerPriceAdminApiview.as_view(),name="TopAstrologerPriceAdminApiview"),
+     path('top-astrloger-price/<int:pk>/', TopAstrologerPriceAdminApiview.as_view(),name="TopAstrologerPriceAdminApiview"),
 
      path('top-astrloger/<int:pk>/', TopAstrologerAdminApiview.as_view(),name="TopAstrologerAdminApiview"),
      path('top-astrloger-post/', TopAstrologerAdminApiview.as_view(),name="TopAstrologerAdminApiview"),

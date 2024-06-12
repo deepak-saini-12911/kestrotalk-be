@@ -115,8 +115,8 @@ class TopAstrologerPriceAdminApiview(APIView):
                 return Response(serializer.data)
 
             else:
-                data = PriceofStarAstrologer.objects.all().order_by("-created_at")
-                serializer = PriceofStarAstrologerSerializer(data, many=True)
+                data = PriceofStarAstrologer.objects.all().order_by("-created_at").first()
+                serializer = PriceofStarAstrologerSerializer(data)
                 response_data = {
                     'message': 'Price of top Astrologer Get Successfully',
                     'data': serializer.data
