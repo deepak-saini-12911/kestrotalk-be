@@ -581,7 +581,7 @@ class ChatRoomSupportApi(APIView):
 
         data = serializer.data
         
-        users = User.objects.filter(agent=True)
+        users = User.objects.filter(admin=True)
         notification_data = []
         fcm_tokens = []
         for user in users:
