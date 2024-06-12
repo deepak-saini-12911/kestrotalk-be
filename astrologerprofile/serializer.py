@@ -68,16 +68,20 @@ class TopAstrologerSerializer(serializers.ModelSerializer):
     price_celebrity = serializers.FloatField(source='price.price_celebrity', read_only=True)
     price_top_choice = serializers.FloatField(source='price.price_top_choice', read_only=True)
     price_rising_star = serializers.FloatField(source='price.price_rising_star', read_only=True)
-    # astrologer_name = serializers.SerializerMethodField()
+    astrologer_name = serializers.SerializerMethodField()
     class Meta:
         model = TopAstrologer
         fields = "__all__"
-    # def get_astrologer_name(self, obj):
-    #     astrologer_profile = obj.top_astrologer  # Accessing the related AstrologerProfile instance
-    #     if astrologer_profile:
-    #         return astrologer_profile.name
-    #     else:
-    #         return None
+
+    def get_astrologer_name(self, obj):
+        # Accessing the related AstrologerProfile instance
+        try:
+            astrologer_profile = obj.astrologerprofile.first()
+            if astrologer_profile:
+                return astrologer_profile.name
+        except AstrologerProfile.DoesNotExist:
+            return None
+        return None
 
 
 

@@ -691,7 +691,7 @@ class TopAstrologerApiview(APIView):
 
             else:
                 data = TopAstrologer.objects.all().order_by("-created_at")
-                serializer = AstrologerProfileSerializers(data, many=True)
+                serializer = TopAstrologerSerializer(data, many=True)
                 response_data = {
                     'message': 'top Astrologer Get Successfully',
                     'data': serializer.data
