@@ -10,10 +10,6 @@ from astrologerprofile.models import AstrologerProfile,Reviews
 from astrologerprofile.serializer import AstrologerProfile,ReviewsSerializers
 from rest_framework import status
 from kestrotalk.pagination import CommonPagination
-from django.db.models import Sum
-from django.utils import timezone
-from django.db.models import Sum, Q
-from django.db.models import Count
 from django.db.models import Avg
 from collections import defaultdict
 from chat.models import Message
@@ -164,7 +160,7 @@ class UniqueSendersByAstrologerApiView(APIView):
         unique_senders = UserProfile.objects.filter(id__in=unique_senders_ids)
 
         serializer = UserProfileSerializers(unique_senders, many=True, context={'request': request})
-        sender_data = [{'name': sender['full_name'], 'image': sender['profile_picture']} for sender in serializer.data]
+        sender_data = [{'name': sender['full_name'], 'image': sender['profile_picture'],'id':sender['id']} for sender in serializer.data]
 
         response_data = {
             'message': 'Unique senders retrieved successfully',

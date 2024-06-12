@@ -1,5 +1,5 @@
 import django_filters
-from .models import AstrologerProfile
+from .models import AstrologerProfile,TopAstrologer
 
 class AstrologerProfileFilter(django_filters.FilterSet):
     # Example filter for the city field
@@ -17,17 +17,29 @@ class AstrologerProfileFilter(django_filters.FilterSet):
     rising_star = django_filters.BooleanFilter(field_name='top_astrologer__rising_star',lookup_expr='exact')
     rating = django_filters.NumberFilter(field_name='astrologer_reviews__rating', lookup_expr='exact')
 
-    # ordering = django_filters.OrderingFilter(
-    #     fields=(
-    #         ('years_of_experience', 'years_of_experience'),
-    #         ('total_number_of_orders', 'total_number_of_orders'),
-    #         ('charges_per_min', 'charges_per_min'),
-    #          ('rating', 'rating'),  # Add 'rating' to the ordering fields
-            
-    #     )
-    # )
+    
 
     class Meta:
         model = AstrologerProfile
         fields = ['category_name','language', 'specialization','country','celebrity','top_choice','rising_star',
                   'gender','call','chat','emergency_chat','emergency_call']
+        
+
+
+class AstrologerProfileTopFilter(django_filters.FilterSet):
+    celebrity = django_filters.BooleanFilter()
+    top_choice = django_filters.BooleanFilter()
+    rising_star = django_filters.BooleanFilter()
+    payment_done = django_filters.BooleanFilter()
+    price_celebrity = django_filters.NumberFilter(field_name='price__price_celebrity', lookup_expr='icontains')
+    price_top_choice = django_filters.NumberFilter(field_name='price__price_top_choice', lookup_expr='icontains')
+    price_rising_star = django_filters.NumberFilter(field_name='price__price_rising_star', lookup_expr='icontains')
+    created_at_gte = django_filters.DateFilter(field_name='from_date', lookup_expr='gte')
+    created_at_lte = django_filters.DateFilter(field_name='to_date', lookup_expr='lte')
+    astrologer_name = django_filters.CharFilter(method='filter_by_astrologer_name')
+    def filter_by_astrologer_name(self, queryset, name, value):
+        return queryset.filter(astrologerprofile__name__icontains=value) if value else queryset
+
+    class Meta:
+        model = TopAstrologer
+        fields = ['celebrity', 'top_choice', 'rising_star', 'payment_done', 'created_at_gte', 'created_at_lte','price_celebrity','price_top_choice','price_rising_star','astrologer_name']

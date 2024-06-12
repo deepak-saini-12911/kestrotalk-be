@@ -5,6 +5,7 @@ from .pooja import *
 from .overview import *
 from .astrologerReviews import *
 from .userchats import *
+from .topastrloger import *
 
 
 urlpatterns = [
@@ -37,6 +38,13 @@ urlpatterns = [
 
      path('unique-sender-user/', UniqueSendersByUserApiView.as_view(),name="UniqueSendersByUserApiView"),
      path('message-user/', MessagesByUserApiView.as_view(),name="MessagesByUserApiView"),
+
+     path('top-astrloger-price/', TopAstrologerPriceAdminApiview.as_view(),name="TopAstrologerPriceAdminApiview"),
+
+     path('top-astrloger/<int:pk>/', TopAstrologerAdminApiview.as_view(),name="TopAstrologerAdminApiview"),
+     path('top-astrloger-post/', TopAstrologerAdminApiview.as_view(),name="TopAstrologerAdminApiview"),
+
+     path('top-astrloger/', TopAstrologerAdminGetFilterApiview.as_view(),name="TopAstrologerAdminGetFilterApiview"),
 
 
      

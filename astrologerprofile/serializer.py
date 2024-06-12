@@ -59,11 +59,27 @@ class ReviewsSerializers(serializers.ModelSerializer):
         return None
     
     
+class PriceofStarAstrologerSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = PriceofStarAstrologer
+        fields = "__all__"
 
 class TopAstrologerSerializer(serializers.ModelSerializer):
+    price_celebrity = serializers.FloatField(source='price.price_celebrity', read_only=True)
+    price_top_choice = serializers.FloatField(source='price.price_top_choice', read_only=True)
+    price_rising_star = serializers.FloatField(source='price.price_rising_star', read_only=True)
+    astrologer_name = serializers.CharField(source='user.astrologerprofile.name', read_only=True)
     class Meta:
         model = TopAstrologer
         fields = "__all__"
+    # def get_astrologer_name(self, obj):
+    #     astrologer_profile = obj.astrologer_profile  # Accessing the related AstrologerProfile instance
+    #     if astrologer_profile:
+    #         return astrologer_profile.name
+    #     else:
+    #         return None
+
+
 
 # this serializer is realated to the user to double the price.
 class AstrologerProfileSerializers(serializers.ModelSerializer):
