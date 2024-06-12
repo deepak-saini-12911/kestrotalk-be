@@ -115,30 +115,56 @@ class ReviewsAstrlogerWiseApiview(APIView):
 class MessagesByAstrologerApiView(APIView):
     permission_classes = [IsAuthenticated]
 
+    # def get(self, request):
+    #     user_id = request.query_params.get('user_id')
+        
+    #     if not user_id:
+    #         return Response({'detail': 'User ID is required'}, status=status.HTTP_400_BAD_REQUEST)
+        
+    #     try:
+    #         user = UserProfile.objects.get(pk=user_id)
+    #     except UserProfile.DoesNotExist:
+    #         raise Http404
+
+    #     messages = Message.objects.filter(sender=user).order_by('timestamp')
+
+    #     # Group messages by astrologer
+    #     grouped_messages = defaultdict(list)
+    #     for message in messages:
+    #         grouped_messages[message.recipient.id].append(MessageSerializer(message).data)
+
+    #     response_data = {
+    #         'message': 'Messages retrieved successfully',
+    #         'data': grouped_messages
+    #     }
+
+    #     return Response(response_data, status=status.HTTP_200_OK)
     def get(self, request):
         user_id = request.query_params.get('user_id')
+        astrologer_id = request.query_params.get('astrologer_id')
         
-        if not user_id:
-            return Response({'detail': 'User ID is required'}, status=status.HTTP_400_BAD_REQUEST)
+        if not user_id or not astrologer_id:
+            return Response({'detail': 'Both User ID and Astrologer ID are required'}, status=status.HTTP_400_BAD_REQUEST)
         
         try:
             user = UserProfile.objects.get(pk=user_id)
+            astrologer = AstrologerProfile.objects.get(pk=astrologer_id)
         except UserProfile.DoesNotExist:
             raise Http404
+        except AstrologerProfile.DoesNotExist:
+            raise Http404
 
-        messages = Message.objects.filter(sender=user).order_by('timestamp')
-
-        # Group messages by astrologer
-        grouped_messages = defaultdict(list)
-        for message in messages:
-            grouped_messages[message.recipient.id].append(MessageSerializer(message).data)
+        messages = Message.objects.filter(sender=user, recipient=astrologer).order_by('timestamp')
+        serialized_messages = [MessageSerializer(message).data for message in messages]
 
         response_data = {
             'message': 'Messages retrieved successfully',
-            'data': grouped_messages
+            'data': serialized_messages
         }
 
         return Response(response_data, status=status.HTTP_200_OK)
+
+    
     
 
 class UniqueSendersByAstrologerApiView(APIView):
@@ -160,7 +186,7 @@ class UniqueSendersByAstrologerApiView(APIView):
         unique_senders = UserProfile.objects.filter(id__in=unique_senders_ids)
 
         serializer = UserProfileSerializers(unique_senders, many=True, context={'request': request})
-        sender_data = [{'name': sender['full_name'], 'image': sender['profile_picture'],'id':sender['id'],'astrologer': True} for sender in serializer.data]
+        sender_data = [{'name': sender['full_name'], 'image': sender['profile_picture'],'user_id':sender['id'], 'astrologer_id': astrologer_id,'astrologer': True} for sender in serializer.data]
 
         response_data = {
             'message': 'Unique senders retrieved successfully',
