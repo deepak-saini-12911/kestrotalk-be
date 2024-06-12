@@ -314,7 +314,7 @@ class GenerateAgoraToken(APIView):
         #     'utf-8'))['channelName']
         channelName = request.data['channelName']
         # userAccount = request.user.phone_no
-        expireTimeInSeconds = 3600 * 2
+        expireTimeInSeconds = 3600 * 24 * 7
         currentTimestamp = int(time.time())
         privilegeExpiredTs = currentTimestamp + expireTimeInSeconds
 
@@ -650,12 +650,15 @@ class LiveSessionApi(APIView):
         pk = request.GET.get('pk')
         if pk:
             live_session = LiveSession.objects.get(id=pk)
+            agora = TempCallToken.objects.get(livesession=live_session)
             serializer = LiveSessionSerializer(live_session)
+            data = serializer.data.copy()
+            data['agora'] = agora.call_token
         else:
             live_session = LiveSession.objects.filter(end=None)
             serializer = LiveSessionSerializer(live_session, many=True)
-        
-        return Response(serializer.data, status=status.HTTP_200_OK)
+            data = serializer.data.copy()
+        return Response(data, status=status.HTTP_200_OK)
 
     def post(self,request):
 
