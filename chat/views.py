@@ -593,7 +593,7 @@ class ChatRoomSupportApi(APIView):
         if notiserializer.is_valid():
             notiserializer.save()
         try:
-            sendPush("New Support Chat", f"A customer is waiting for support with chat id:{data['room_code']}.", fcm_tokens, {"service":"False"})
+            sendPush("New Support Chat", f"A customer is waiting for support with chat id:{data['room_code']}", fcm_tokens, {"service":"False"})
         except Exception as e:
             print("Error while sending push notification",e)
         return Response({"chatroom":data}, status=status.HTTP_200_OK)
@@ -611,6 +611,8 @@ class AssignAgentView(APIView):
 
         try:
             assign_agent = AssignAgent.objects.get(user=request.user, chat_room=chat_room)
+            noti = NotificationStore.objects.filter(message__contains=room_code)
+            noti.update(seen=True)
             return Response({"error": "Another executive is already attending this customer."}, status=status.HTTP_200_OK)
         except:
             serializer = AssignAgentSerialzier(data=mutable_data)
