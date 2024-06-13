@@ -11,8 +11,16 @@ from userprofile.models import UserProfile
 from userprofile.serializer import UserProfileSerializers
 from .filters import UserProfileFilter
 from rest_framework.views import APIView
-from django.db.models import Avg, Sum
+from django.db.models import Avg, Sum, Min, Max
 from chat.models import ChatStarted, CallStarted
+from datetime import timedelta
+from django.utils import timezone
+from rest_framework.response import Response
+import pandas as pd
+from io import BytesIO
+from django.http import HttpResponse
+from openpyxl import Workbook
+from datetime import datetime
 # Create your views here.
 
 class AstrologerProfileAdminApiview(generics.ListAPIView):
@@ -87,13 +95,13 @@ class AstrologerDetailsAPIView(APIView):
         response['basic_details'] = astro_ser.data
         review = Reviews.objects.filter(astrologer_reviews=astr_profile, delete=False)
         response['ratings'] = ReviewsSerializers(review, many=True).data
-        average_rating = reviews.aggregate(average_rating=Avg('rating'))['average_rating']
+        average_rating = review.aggregate(average_rating=Avg('rating'))['average_rating']
         response['average_rating'] = average_rating
-        chats = ChatStarted.objecs.filter(astrologer=astr_profile)
+        chats = ChatStarted.objects.filter(astrologer=astr_profile)
         # Initialize total minutes
         
         total_minutes = 0
-        total_earning = chats.filter(started_at=timezone.today()).aggregate(total=Sum('astro_charge'))['total']
+        total_earning = chats.filter(started_at=timezone.now().replace(hour=0, minute=0, second=0, microsecond=0)).aggregate(total=Sum('astro_charge'))['total']
         if total_earning is None:
             total_earning = 0
 
@@ -123,7 +131,11 @@ class AstrologerDetailsAPIView(APIView):
             total_days = 0
 
         response['total_mins_chat'] = total_minutes
-        response['daily_mins_chat'] = total_minutes/total_days
+        try:
+            response['daily_mins_chat'] = total_minutes/total_days
+        except:
+            response['daily_mins_chat'] = 0
+
         today_start = timezone.now().replace(hour=0, minute=0, second=0, microsecond=0)
         today_end = today_start + timedelta(days=1)
         chats_today = chats.filter(started_at__gte=today_start, started_at__lt=today_end)
@@ -139,7 +151,7 @@ class AstrologerDetailsAPIView(APIView):
         response['total_earning_chat'] = total_minutes
         response['today_earning_chat'] = total_earning_today
 
-        calls = CallStarted.objecs.filter(astrologer=astr_profile)
+        calls = CallStarted.objects.filter(astrologer=astr_profile)
         # Initialize total minutes
         total_minutes = 0
 
@@ -164,7 +176,10 @@ class AstrologerDetailsAPIView(APIView):
             total_days = 0
 
         response['total_mins_call'] = total_minutes
-        response['daily_mins_call'] = total_minutes/total_days
+        try:
+            response['daily_mins_call'] = total_minutes/total_days
+        except:
+            response['daily_mins_call'] = 0
 
         call_today = calls.filter(started_at__gte=today_start, started_at__lt=today_end)
 
@@ -178,5 +193,41 @@ class AstrologerDetailsAPIView(APIView):
             lifetime_earning = 0
         response['total_earning_call'] = total_minutes
         response['today_earning_call'] = total_earning_today
+
+        basic_details = response["basic_details"]
+        required_details = {
+            "name": basic_details["name"],
+            "is_verified": basic_details["is_verified"],
+            "years_of_experience": basic_details["years_of_experience"],
+            "charges_per_min": basic_details["charges_per_min"],
+            "charges_per_min_approved": basic_details["charges_per_min_approved"],
+            "language": basic_details["language"],
+            "specialization": basic_details["specialization"],
+            "total_number_of_orders": basic_details["total_number_of_orders"],
+            "total_number_of_min_chat_with_user": basic_details["total_number_of_min_chat_with_user"],
+            "total_number_of_call_chat_with_user": basic_details["total_number_of_call_chat_with_user"],
+            "average_rating": response["average_rating"],
+            "total_mins_chat": response["total_mins_chat"],
+            "daily_mins_chat": response["daily_mins_chat"],
+            "total_earning_chat": response["total_earning_chat"],
+            "today_earning_chat": response["today_earning_chat"],
+            "total_mins_call": response["total_mins_call"],
+            "daily_mins_call": response["daily_mins_call"],
+            "total_earning_call": response["total_earning_call"],
+            "today_earning_call": response["today_earning_call"]
+        }
+
+        # Convert to DataFrame
+        df = pd.DataFrame([required_details])
+    
+        # Create an Excel workbook and add a worksheet
+        buffer = BytesIO()
+        with pd.ExcelWriter(buffer, engine='openpyxl') as writer:
+            df.to_excel(writer, index=False, sheet_name='Report')
+
+        # Prepare HTTP response with Excel file
+        buffer.seek(0)
+        response = HttpResponse(buffer, content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+        response['Content-Disposition'] = f'attachment; filename=Astrologer_report_{basic_details["name"]}_{datetime.now().strftime("%Y%m%d_%H%M%S")}.xlsx'
 
         return response
