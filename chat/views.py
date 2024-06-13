@@ -588,7 +588,7 @@ class ChatRoomSupportApi(APIView):
             token_query = FCMTokens.objects.filter(user=user)
             fcm_token = [i.device_token for i in token_query if i.device_token!=""]
             fcm_tokens += fcm_token
-            notification_data.append({"sent_to":user.id, "head":"New Support Chat", "message":f"A customer is waiting for support with chat id:{data['room_code']}."})
+            notification_data.append({"sent_to":user.id, "head":"New Support Chat", "message":f"A customer is waiting for support with chat id:{data['room_code']}"})
         notiserializer = NotificationStoreSerializer(data=notification_data, many=True)
         if notiserializer.is_valid():
             notiserializer.save()
