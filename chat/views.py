@@ -143,7 +143,7 @@ class AssignAstroCancelApi(APIView):
 
         token_query = FCMTokens.objects.filter(user=query.astrologer.user)
         fcm_tokens = [i.device_token for i in token_query if i.device_token!=""]
-        notification_data = {"sent_to":query.user.full_name, "head":f"{query.request_for} Request Cancelled", "message":f"Your {query.request_for} request is cancelled by {query.user.full_name}."}
+        notification_data = {"sent_to":query.user.id, "head":f"{query.request_for} Request Cancelled", "message":f"Your {query.request_for} request is cancelled by {query.user.full_name}."}
         notiserializer = NotificationStoreSerializer(data=notification_data)
         if notiserializer.is_valid():
             notiserializer.save()
@@ -201,7 +201,7 @@ class AssignAstroApi(APIView):
                     return Response({"error":"Astrologer is not available for free chat."})
                 
 
-            notification_data = {"sent_to":astro_profile.name, "head":"New Chat Request", "message":f"{user_profile.full_name} is waiting in queue for you. With request for {request_for}"}
+            notification_data = {"sent_to":astro_profile.user.id, "head":"New Chat Request", "message":f"{user_profile.full_name} is waiting in queue for you. With request for {request_for}"}
             notiserializer = NotificationStoreSerializer(data=notification_data)
             if notiserializer.is_valid():
                 notiserializer.save()
@@ -241,7 +241,7 @@ class AssignAstroApi(APIView):
         token_query = FCMTokens.objects.filter(user=query.user.user)
         fcm_tokens = [i.device_token for i in token_query if i.device_token!=""]
         Astro_details = AstrologerProfileSerializers(AstrologerProfile.objects.get(id=request.GET.get('astrologer')))
-        notification_data = {"sent_to":query.user.full_name, "head":f"New {query.request_for} Request", "message":f"Your {query.request_for} request is {request.GET.get('status')} by {query.astrologer.name}."}
+        notification_data = {"sent_to":query.user.id, "head":f"New {query.request_for} Request", "message":f"Your {query.request_for} request is {request.GET.get('status')} by {query.astrologer.name}."}
         notiserializer = NotificationStoreSerializer(data=notification_data)
         if notiserializer.is_valid():
             notiserializer.save()
@@ -588,7 +588,7 @@ class ChatRoomSupportApi(APIView):
             token_query = FCMTokens.objects.filter(user=user)
             fcm_token = [i.device_token for i in token_query if i.device_token!=""]
             fcm_tokens += fcm_token
-            notification_data.append({"sent_to":user, "head":"New Support Chat", "message":f"A customer is waiting for support with chat id:{data['room_code']}."})
+            notification_data.append({"sent_to":user.id, "head":"New Support Chat", "message":f"A customer is waiting for support with chat id:{data['room_code']}."})
         notiserializer = NotificationStoreSerializer(data=notification_data, many=True)
         if notiserializer.is_valid():
             notiserializer.save()
