@@ -6,6 +6,7 @@ from .overview import *
 from .astrologerReviews import *
 from .userchats import *
 from .topastrloger import *
+from .demographic import *
 
 
 urlpatterns = [
@@ -47,4 +48,8 @@ urlpatterns = [
 
      path('top-astrloger/', TopAstrologerAdminGetFilterApiview.as_view(),name="TopAstrologerAdminGetFilterApiview"),
      path('astrologer-details/',AstrologerDetailsAPIView.as_view(), name="AstrologerDetailsAPIView"),
+
+     path('astrologer-gender/',TotalAgeGenderAstrloger.as_view(), name="TotalAgeGenderAstrloger"),
+     path('user-gender/',TotalAgeGenderUser.as_view(), name="TotalAgeGenderUser"),
+
 ]
