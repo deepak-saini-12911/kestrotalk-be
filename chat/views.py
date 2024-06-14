@@ -619,7 +619,8 @@ class AssignAgentView(APIView):
 
             if not serializer.is_valid():
                 return Response(serializer.errros, status=status.HTTP_400_BAD_REQUEST)
-
+            noti = NotificationStore.objects.filter(message__contains=room_code)
+            noti.update(seen=True)
             serializer.save()
             return Response(serializer.data, status=status.HTTP_200_OK)
 
