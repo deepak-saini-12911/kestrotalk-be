@@ -523,8 +523,36 @@ class AstrologerHistoryList(APIView):
         
         if not astro_charge_call:
             astro_charge_call = 0
+
+        # Get current date and first day of the current month
+        current_date = datetime.now().date()
+        first_day_of_month = current_date.replace(day=1)
+
+        # Filter chat and call lists for today
+        chat_list_today = chat_list.filter(created_at__date=current_date)
+        call_list_today = call_list.filter(created_at__date=current_date)
+
+        # Filter chat and call lists for the current month
+        chat_list_month = chat_list.filter(created_at__date__gte=first_day_of_month)
+        call_list_month = call_list.filter(created_at__date__gte=first_day_of_month)
+
+        # Calculate today's earnings
+        today_earning_chat = chat_list_today.aggregate(total_charge=Sum('astro_charge'))['total_charge'] or 0
+        today_earning_call = call_list_today.aggregate(total_charge=Sum('astro_charge'))['total_charge'] or 0
+
+        # Calculate monthly earnings
+        monthly_earning_chat = chat_list_month.aggregate(total_charge=Sum('astro_charge'))['total_charge'] or 0
+        monthly_earning_call = call_list_month.aggregate(total_charge=Sum('astro_charge'))['total_charge'] or 0
+
+        if not monthly_earning_call:
+            monthly_earning_call = 0
+            today_earning_call = 0
         
-        return Response({"call":serializer_call.data, "chat":serializer.data, "lifetime_earning":astro_charge_chat+astro_charge_call, "monthly_earning":0})
+        if not monthly_earning_chat:
+            monthly_earning_chat = 0
+            today_earning_chat = 0
+        
+        return Response({"call":serializer_call.data, "chat":serializer.data, "lifetime_earning":astro_charge_chat+astro_charge_call, "monthly_earning":monthly_earning_call+monthly_earning_chat, "today_earning":today_earning_call+today_earning_chat})
 
 class UploadImages(APIView):
     permission_classes = [IsAuthenticated]
