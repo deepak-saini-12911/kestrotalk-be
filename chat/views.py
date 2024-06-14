@@ -143,7 +143,7 @@ class AssignAstroCancelApi(APIView):
 
         token_query = FCMTokens.objects.filter(user=query.astrologer.user)
         fcm_tokens = [i.device_token for i in token_query if i.device_token!=""]
-        notification_data = {"sent_to":query.user.full_name, "head":f"{query.request_for} Request Cancelled", "message":f"Your {query.request_for} request is cancelled by {query.user.full_name}."}
+        notification_data = {"sent_to":query.user.id, "head":f"{query.request_for} Request Cancelled", "message":f"Your {query.request_for} request is cancelled by {query.user.full_name}."}
         notiserializer = NotificationStoreSerializer(data=notification_data)
         if notiserializer.is_valid():
             notiserializer.save()
@@ -201,7 +201,7 @@ class AssignAstroApi(APIView):
                     return Response({"error":"Astrologer is not available for free chat."})
                 
 
-            notification_data = {"sent_to":astro_profile.name, "head":"New Chat Request", "message":f"{user_profile.full_name} is waiting in queue for you. With request for {request_for}"}
+            notification_data = {"sent_to":astro_profile.user.id, "head":"New Chat Request", "message":f"{user_profile.full_name} is waiting in queue for you. With request for {request_for}"}
             notiserializer = NotificationStoreSerializer(data=notification_data)
             if notiserializer.is_valid():
                 notiserializer.save()
@@ -241,7 +241,7 @@ class AssignAstroApi(APIView):
         token_query = FCMTokens.objects.filter(user=query.user.user)
         fcm_tokens = [i.device_token for i in token_query if i.device_token!=""]
         Astro_details = AstrologerProfileSerializers(AstrologerProfile.objects.get(id=request.GET.get('astrologer')))
-        notification_data = {"sent_to":query.user.full_name, "head":f"New {query.request_for} Request", "message":f"Your {query.request_for} request is {request.GET.get('status')} by {query.astrologer.name}."}
+        notification_data = {"sent_to":query.user.id, "head":f"New {query.request_for} Request", "message":f"Your {query.request_for} request is {request.GET.get('status')} by {query.astrologer.name}."}
         notiserializer = NotificationStoreSerializer(data=notification_data)
         if notiserializer.is_valid():
             notiserializer.save()
@@ -261,7 +261,12 @@ class ShowNotificationAPIview(APIView):
             return Response(serializer.data)
 
         else:
-            data = NotificationStore.objects.filter(sent_to=request.user).order_by('-created_at')
+            noti_seen = request.GET.get('resolved')
+            if noti_seen:
+                noti_seen = True
+            else:
+                noti_seen = False
+            data = NotificationStore.objects.filter(sent_to=request.user, seen=noti_seen).order_by('-created_at')
             serializer = NotificationStoreSerializer(data, many=True)
 
             return Response(serializer.data)   
@@ -518,8 +523,36 @@ class AstrologerHistoryList(APIView):
         
         if not astro_charge_call:
             astro_charge_call = 0
+
+        # Get current date and first day of the current month
+        current_date = datetime.now().date()
+        first_day_of_month = current_date.replace(day=1)
+
+        # Filter chat and call lists for today
+        chat_list_today = chat_list.filter(started_at__date=current_date)
+        call_list_today = call_list.filter(started_at__date=current_date)
+
+        # Filter chat and call lists for the current month
+        chat_list_month = chat_list.filter(started_at__date__gte=first_day_of_month)
+        call_list_month = call_list.filter(started_at__date__gte=first_day_of_month)
+
+        # Calculate today's earnings
+        today_earning_chat = chat_list_today.aggregate(total_charge=Sum('astro_charge'))['total_charge'] or 0
+        today_earning_call = call_list_today.aggregate(total_charge=Sum('astro_charge'))['total_charge'] or 0
+
+        # Calculate monthly earnings
+        monthly_earning_chat = chat_list_month.aggregate(total_charge=Sum('astro_charge'))['total_charge'] or 0
+        monthly_earning_call = call_list_month.aggregate(total_charge=Sum('astro_charge'))['total_charge'] or 0
+
+        if not monthly_earning_call:
+            monthly_earning_call = 0
+            today_earning_call = 0
         
-        return Response({"call":serializer_call.data, "chat":serializer.data, "lifetime_earning":astro_charge_chat+astro_charge_call, "monthly_earning":0})
+        if not monthly_earning_chat:
+            monthly_earning_chat = 0
+            today_earning_chat = 0
+        
+        return Response({"call":serializer_call.data, "chat":serializer.data, "lifetime_earning":astro_charge_chat+astro_charge_call, "monthly_earning":monthly_earning_call+monthly_earning_chat, "today_earning":today_earning_call+today_earning_chat})
 
 class UploadImages(APIView):
     permission_classes = [IsAuthenticated]
@@ -588,12 +621,12 @@ class ChatRoomSupportApi(APIView):
             token_query = FCMTokens.objects.filter(user=user)
             fcm_token = [i.device_token for i in token_query if i.device_token!=""]
             fcm_tokens += fcm_token
-            notification_data.append({"sent_to":user, "head":"New Support Chat", "message":f"A customer is waiting for support with chat id:{data['room_code']}."})
+            notification_data.append({"sent_to":user.id, "head":"New Support Chat", "message":f"A customer is waiting for support with chat id:{data['room_code']}"})
         notiserializer = NotificationStoreSerializer(data=notification_data, many=True)
         if notiserializer.is_valid():
             notiserializer.save()
         try:
-            sendPush("New Support Chat", f"A customer is waiting for support with chat id:{data['room_code']}.", fcm_tokens, {"service":"False"})
+            sendPush("New Support Chat", f"A customer is waiting for support with chat id:{data['room_code']}", fcm_tokens, {"service":"False"})
         except Exception as e:
             print("Error while sending push notification",e)
         return Response({"chatroom":data}, status=status.HTTP_200_OK)
@@ -611,13 +644,16 @@ class AssignAgentView(APIView):
 
         try:
             assign_agent = AssignAgent.objects.get(user=request.user, chat_room=chat_room)
+            noti = NotificationStore.objects.filter(message__contains=room_code)
+            noti.update(seen=True)
             return Response({"error": "Another executive is already attending this customer."}, status=status.HTTP_200_OK)
         except:
             serializer = AssignAgentSerialzier(data=mutable_data)
 
             if not serializer.is_valid():
                 return Response(serializer.errros, status=status.HTTP_400_BAD_REQUEST)
-
+            noti = NotificationStore.objects.filter(message__contains=room_code)
+            noti.update(seen=True)
             serializer.save()
             return Response(serializer.data, status=status.HTTP_200_OK)
 

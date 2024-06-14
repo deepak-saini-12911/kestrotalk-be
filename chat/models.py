@@ -64,7 +64,8 @@ class NotificationStore(models.Model):
     head = models.CharField(max_length=250,null=True,blank=True)
     message = models.TextField(null=True,blank=True)
     created_at = models.DateTimeField(default=timezone.now,null=True,blank=True)
-    updated_at = models.DateTimeField(auto_now=True,null=True,blank=True)
+    updated_at = models.DateTimeField(auto_now_add=True,null=True,blank=True)
+    seen = models.BooleanField(default=False,null=True,blank=True)
 
 class CustomerSupport(BaseModel):
     message = models.CharField(max_length=255, blank=True, null=True)
