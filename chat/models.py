@@ -49,6 +49,7 @@ class UserDetails(BaseModel):
     dob = models.DateField(null=True, blank=True)
     tob = models.TimeField(null=True, blank=True)
     tz = models.CharField(max_length=50, null=True, blank=True)
+    gender = models.CharField(max_length=50, null=True, blank=True)
 
 class AssignAstro(models.Model):
     astrologer = models.ForeignKey(AstrologerProfile, on_delete=models.CASCADE, related_name='astrologer_assigned')

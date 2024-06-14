@@ -3,6 +3,10 @@ from .models import ApiTokenTemp
 from datetime import datetime, timedelta, timezone
 from .serializer import ApiTokenTempSerializers
 import pytz
+import json
+import base64
+import fitz  # PyMuPDF
+import cv2
 
 zordic = {"Aries":1, "Taurus":2, "Gemini":3, "Cancer":4, "Leo":5, "Virgo":6, "Libra":7, "Scorpio":8, "Sagittarius":9, "Capricorn":10, "Aquarius":11, "Pisces":12}
 api_key = "066c3ec4-d221-5190-9065-d4f3f812e42f"
@@ -252,3 +256,97 @@ def papasamya(dob, tob, lat, lon, tz):
     response = requests.request("GET", url, headers=headers, data=payload)
 
     return response.json()
+
+def get_pdf_horscope(name, gender, day, month, year, hour, mins, lat, lon):
+    url = "https://pdf.astrologyapi.com/v1/basic_horoscope_pdf"
+
+    payload = json.dumps({
+    "name": name,
+    "gender": gender,
+    "day": day,
+    "month": month,
+    "year": year,
+    "hour": hour,
+    "min": mins,
+    "lat": float(lat),
+    "lon": float(lon),
+    "language": "en",
+    "tzone": 5.5,
+    "place": "Delhi, India",
+    "chart_style": "NORTH_INDIAN",
+    "footer_link": "astrologyapi.com",
+    "logo_url": "logo_url",
+    "company_name": "Vedic Rishi Astro Solutions Pvt. Ltd.",
+    "company_info": "Astrologer Conversation application",
+    "domain_url": "https://jyotiish.com",
+    "company_email": "mail@astrologyapi.com",
+    "company_landline": "+91- 221232 22",
+    "company_mobile": "+91 1212 1212 12"
+    })
+
+    # Replace 'your_username' and 'your_password' with the actual username and password
+    username = '631062'
+    password = 'c64380bfe21c013e914c3ab393392b949598ccf3'
+
+    # Encode the username and password for basic auth
+    auth_str = f"{username}:{password}"
+    auth_bytes = auth_str.encode('utf-8')
+    auth_b64 = base64.b64encode(auth_bytes).decode('utf-8')
+
+    headers = {
+    'Content-Type': 'application/json',
+    'Authorization': f'Basic {auth_b64}'
+    }
+
+    response = requests.post(url, headers=headers, data=payload)
+
+    print(response.text)
+    return response.json()
+
+def extract_chart_pages_from_pdf(pdf_url):
+    """
+    Extracts pages containing charts from a PDF file and captures screenshots.
+
+    Args:
+    pdf_file_path (str): The path to the PDF file.
+    output_folder (str): The folder where extracted screenshots will be saved.
+    """
+    # pdf_url = "http://ec2-52-58-178-221.eu-central-1.compute.amazonaws.com/pdfs/pdf-1465733471262.pdf"
+
+    # Make a request to the URL
+    response = requests.get(pdf_url)
+
+    # Check if the request was successful
+    if response.status_code == 200:
+        # Write the PDF content to a file
+        with open(media_path+"/downloaded_horoscope.pdf", "wb") as file:
+            file.write(response.content)
+        print("PDF downloaded successfully.")
+    else:
+        print(f"Failed to download PDF. Status code: {response.status_code}")
+
+    doc = fitz.open(pdf_file_path)
+    chart_pages = []
+    for page_num in range(len(doc)):
+        page = doc.load_page(page_num)
+        if "Chart" in page.get_text():
+            image = page.get_pixmap()
+            screenshot_path = f"{media_path}/chart_page_{page_num + 1}.png"
+            image.save(screenshot_path)
+            chart_pages.append(screenshot_path)
+    doc.close()
+    return chart_pages
+
+# def main():
+#     pdf_file_path = input("Enter the path to the PDF file: ")
+#     output_folder = input("Enter the folder to save extracted screenshots: ")
+#     try:
+#         chart_pages = extract_chart_pages_from_pdf(pdf_file_path, output_folder)
+#         print("Screenshots captured successfully:")
+#         for screenshot_path in chart_pages:
+#             print(screenshot_path)
+#     except Exception as e:
+#         print("An error occurred:", e)
+
+# if __name__ == "__main__":
+#     main()
