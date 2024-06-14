@@ -261,7 +261,12 @@ class ShowNotificationAPIview(APIView):
             return Response(serializer.data)
 
         else:
-            data = NotificationStore.objects.filter(sent_to=request.user, seen=False).order_by('-created_at')
+            noti_seen = request.GET.get('resolved')
+            if noti_seen:
+                noti_seen = True
+            else:
+                noti_seen = False
+            data = NotificationStore.objects.filter(sent_to=request.user, seen=noti_seen).order_by('-created_at')
             serializer = NotificationStoreSerializer(data, many=True)
 
             return Response(serializer.data)   
