@@ -59,7 +59,8 @@ INSTALLED_APPS = [
     'reels',
     'predefinedMessage',
     'agora',
-    'gifts'
+    'gifts',
+    'notice'
 ]
 
 MIDDLEWARE = [
