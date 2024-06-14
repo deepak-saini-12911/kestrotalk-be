@@ -529,12 +529,12 @@ class AstrologerHistoryList(APIView):
         first_day_of_month = current_date.replace(day=1)
 
         # Filter chat and call lists for today
-        chat_list_today = chat_list.filter(created_at__date=current_date)
-        call_list_today = call_list.filter(created_at__date=current_date)
+        chat_list_today = chat_list.filter(started_at__date=current_date)
+        call_list_today = call_list.filter(started_at__date=current_date)
 
         # Filter chat and call lists for the current month
-        chat_list_month = chat_list.filter(created_at__date__gte=first_day_of_month)
-        call_list_month = call_list.filter(created_at__date__gte=first_day_of_month)
+        chat_list_month = chat_list.filter(started_at__date__gte=first_day_of_month)
+        call_list_month = call_list.filter(started_at__date__gte=first_day_of_month)
 
         # Calculate today's earnings
         today_earning_chat = chat_list_today.aggregate(total_charge=Sum('astro_charge'))['total_charge'] or 0
