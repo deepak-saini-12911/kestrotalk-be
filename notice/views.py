@@ -2,7 +2,7 @@ from django.shortcuts import render
 from .models import *
 from .serializer import *
 from rest_framework.views import APIView
-from rest_framework.permissions import AllowAny
+from rest_framework.permissions import AllowAny,IsAuthenticated
 from django.http.response import Http404
 from rest_framework.response import Response
 from rest_framework import status
@@ -11,7 +11,7 @@ from django.db.models import Q
 
 
 class NoticeAPIview(APIView):
-    permission_classes = [AllowAny]
+    permission_classes = [IsAuthenticated]
     def get_object(self, pk):
         try:
             return Notice.objects.get(pk=pk)
@@ -86,3 +86,29 @@ class NoticeAPIview(APIView):
         return Response({
             'message': 'Notice Deleted Successfully'
         })
+    
+
+
+class NoticeForAdminAPIview(APIView):
+    permission_classes = [IsAuthenticated]
+    def get_object(self, pk):
+        try:
+            return Notice.objects.get(pk=pk)
+        except Notice.DoesNotExist:
+            raise Http404
+        
+    def get(self, request, pk=None, format=None):
+            if pk:
+                blog_instance = self.get_object(pk)
+                serializer = NoticeSerializers(blog_instance)
+                return Response(serializer.data)
+
+            else:
+                data = Notice.objects.all().order_by("-created_at")
+                serializer = NoticeSerializers(data, many=True)
+                response_data = {
+                    'message': 'Notice  Get Successfully',
+                    'data': serializer.data
+                }
+
+                return Response(response_data)
