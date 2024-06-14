@@ -88,3 +88,5 @@ class KundaliUser(models.Model):
     additional_info = models.JSONField(blank=True, null=True)
     papasamya = models.JSONField(blank=True, null=True)
     mangdaldosh = models.JSONField(blank=True, null=True)
+    horoscope_pdf = models.JSONField(blank=True, null=True)
+    charts = models.JSONField(blank=True, null=True)
