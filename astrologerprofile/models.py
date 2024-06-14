@@ -59,6 +59,7 @@ class AstrologerProfile(BaseModel):
 
     total_number_of_min_chat_with_user = models.IntegerField(null=True,blank=True)  #  this will calculate automatically its not going to show user
     total_number_of_call_chat_with_user = models.IntegerField(null=True,blank=True) #  this will calculate automatically its not going to show user
+    age = models.IntegerField(null=True,blank=True) 
 
     bio = models.TextField(null=True,blank=True)
     country = models.CharField(max_length=100,null=True,blank=True)

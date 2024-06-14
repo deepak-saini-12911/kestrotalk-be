@@ -14,7 +14,7 @@ class UserProfile(BaseModel):
     pincode = models.IntegerField(null=True,blank=True)
     city_state_address = models.CharField(max_length=100,null=True,blank=True)
     first_free = models.BooleanField(default=False, null=True, blank=True)
-
+    gender = models.CharField(max_length=100,null=True,blank=True)
     def get_profile_picture_url(self):
         if self.profile_picture:
             return self.profile_picture.url
