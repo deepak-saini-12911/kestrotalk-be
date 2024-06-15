@@ -738,3 +738,68 @@ class TopAstrologerApiview(APIView):
         return Response({
             'message': 'TOp Astrologer  Deleted Successfully'
         })
+    
+
+class TopAstrologerPriceApiview(APIView):
+    permission_classes = [AllowAny]
+    def get_object(self, pk):
+        try:
+            return PriceofStarAstrologer.objects.get(pk=pk)
+        except PriceofStarAstrologer.DoesNotExist:
+            raise Http404
+        
+    def get(self, request, pk=None, format=None):
+            if pk:
+                data = self.get_object(pk)
+                serializer = PriceofStarAstrologerSerializer(data)
+                return Response(serializer.data)
+
+            else:
+                data = PriceofStarAstrologer.objects.all().order_by("-created_at")
+                serializer = PriceofStarAstrologerSerializer(data, many=True)
+                response_data = {
+                    'message': 'top Astrologer price Get Successfully',
+                    'data': serializer.data
+                }
+
+                return Response(response_data)
+    def post(self, request, format=None):
+            current_user = request.user
+            mutable_data = request.data.copy()
+            mutable_data['user'] = current_user.id 
+            
+            serializer = PriceofStarAstrologerSerializer(data=mutable_data)
+
+            # Check if the data passed is valid
+            serializer.is_valid(raise_exception=True)
+            serializer.save()
+            # Return Response to User
+
+            response = Response()
+
+            response.data = {
+                'message': 'Top Astrologer price Created Successfully',
+                'data': serializer.data
+            }
+            return response
+    
+    def patch(self, request, pk=None, format=None):
+       
+        AstrologerProfile_to_update = PriceofStarAstrologer.objects.get(pk=pk)
+        serializer = PriceofStarAstrologerSerializer(AstrologerProfile_to_update, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        response_data = {
+            'message': 'Top Astrologer price updated Successfully',
+            'data': serializer.data
+        }
+        return Response(response_data, status=status.HTTP_200_OK)
+
+        
+    def delete(self, request, pk, format=None):
+        astrologer_to_delete =  PriceofStarAstrologer.objects.get(pk=pk)
+        astrologer_to_delete.delete()
+
+        return Response({
+            'message': 'TOp Astrologer  price  Deleted Successfully'
+        })

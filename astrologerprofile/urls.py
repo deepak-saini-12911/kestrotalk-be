@@ -32,6 +32,8 @@ urlpatterns = [
 
      path('top-astrologer/', TopAstrologerApiview.as_view(),name="TopAstrologerApiview"),
      path('top-astrologer/<int:pk>/', TopAstrologerApiview.as_view(),name="TopAstrologerApiview"),
-
+ 
+     path('top-astrologer-price/', TopAstrologerPriceApiview.as_view(),name="TopAstrologerPriceApiview"),
+     path('top-astrologer-price/<int:pk>/', TopAstrologerPriceApiview.as_view(),name="TopAstrologerPriceApiview"),
     
 ]
