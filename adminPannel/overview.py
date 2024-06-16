@@ -11,13 +11,14 @@ from astrologerprofile.serializer import AstrologerProfileSerializers
 from rest_framework import status
 from kestrotalk.pagination import CommonPagination
 from django.utils import timezone
-from django.db.models import Sum, Q, Count, ExpressionWrapper, DurationField
-from django.db.models.functions import TruncMonth
-from chat.models import ChatStarted, CallStarted
+from django.db.models import Sum, Q, Count, ExpressionWrapper, DurationField, F, Avg
+from django.db.models.functions import TruncMonth, Coalesce
+from chat.models import ChatStarted, CallStarted, LiveSession
 from collections import defaultdict
 from gifts.models import SendGift
 from itertools import chain
 from collections import defaultdict
+from datetime import datetime
 
 class TotalNumberOfuser(APIView):
     permission_classes = [IsAuthenticated]
@@ -302,12 +303,13 @@ class TotalRevenue(APIView):
             key: value * 2 for key, value in total_earnings.items()
         }
 
-        total_earnings['total_gift_lifetime'] = total_gift_sum['total'] or 0,
-        total_earnings['total_gift_monthly'] = total_gift_sum['total_monthly'] or 0,
-        total_earnings['total_gift_todays'] = total_gift_sum['total_todays'] or 0,
-        total_earnings['total_lifetime_earnings'] += total_earnings['total_gift_lifetime']
-        total_earnings['total_monthly_earnings'] += total_earnings['total_gift_monthly']
-        total_earnings['total_todays_earnings'] += total_earnings['total_gift_todays']
+        print(total_gift_sum)
+        total_earnings['total_gift_lifetime'] = total_gift_sum['total'] or 0
+        total_earnings['total_gift_monthly'] = total_gift_sum['total_monthly'] or 0
+        total_earnings['total_gift_todays'] = total_gift_sum['total_todays'] or 0
+        total_earnings['total_lifetime_earnings'] += (total_gift_sum['total'] or 0)
+        total_earnings['total_monthly_earnings'] += (total_gift_sum['total_monthly'] or 0)
+        total_earnings['total_todays_earnings'] += (total_gift_sum['total_todays'] or 0)
 
         return Response(total_earnings)
 
@@ -343,7 +345,7 @@ class TopAstroMonth(APIView):
     def get(self, request):
         date = request.GET.get('date')
         if date:
-            today = date
+            today = datetime.strptime(date, '%Y-%m-%d').date()
         else:
             today = timezone.now().date()
         start_of_month = today.replace(day=1)
@@ -368,30 +370,31 @@ class TopAstroMonth(APIView):
             astrologer=F('user__astrologerprofile')
         ).values('astrologer').annotate(live_count=Count('id'))
 
-        # Combine the counts from all sources using Coalesce to handle possible null values
-        combined_counts = (
-            chat_counts
-            .union(call_counts)
-            .union(live_counts)
-            .values('astrologer')
-            .annotate(
-                total_activity=Coalesce(Sum('chat_count'), 0) +
-                            Coalesce(Sum('call_count'), 0) +
-                            Coalesce(Sum('live_count'), 0)
-            )
-            .order_by('-total_activity')
-        )
+        # Combine and aggregate the counts manually
+        activity_counts = defaultdict(lambda: {'chat_count': 0, 'call_count': 0, 'live_count': 0, 'total_activity': 0})
 
-        # Get the astrologer with the maximum activity
-        max_activity_astrologer = combined_counts.first()
+        for entry in chat_counts:
+            activity_counts[entry['astrologer']]['chat_count'] += entry['chat_count']
+            activity_counts[entry['astrologer']]['total_activity'] += entry['chat_count']
+
+        for entry in call_counts:
+            activity_counts[entry['astrologer']]['call_count'] += entry['call_count']
+            activity_counts[entry['astrologer']]['total_activity'] += entry['call_count']
+
+        for entry in live_counts:
+            activity_counts[entry['astrologer']]['live_count'] += entry['live_count']
+            activity_counts[entry['astrologer']]['total_activity'] += entry['live_count']
+
+        # Find the astrologer with the maximum activity
+        max_activity_astrologer_id = max(activity_counts, key=lambda k: activity_counts[k]['total_activity'], default=None)
 
         # Get the actual AstrologerProfile instance
-        if max_activity_astrologer:
-            astrologer_with_max_activity = AstrologerProfile.objects.get(pk=max_activity_astrologer['astrologer'])
+        if max_activity_astrologer_id:
+            astrologer_with_max_activity = AstrologerProfile.objects.get(pk=max_activity_astrologer_id)
             serializer = AstrologerProfileSerializers(astrologer_with_max_activity)
-            return Response({'top_astrologer':serializer.data})
+            return Response({'top_astrologer': serializer.data})
         else:
-            return Response({'data':"No data yet"})
+            return Response({'top_astrologer': "No data yet"})
 
 class RevenueGrowthRate(APIView):
     permission_classes = [IsAuthenticated]
@@ -420,6 +423,11 @@ class RevenueGrowthRate(APIView):
             total_curr_month=Sum('gift__price', filter=Q(created_at__gte=start_of_month)),
             total_prev_month=Sum('gift__price', filter=Q(created_at__gte=prev_month)),
         )
+
+        # Replace None with 0 in the aggregation results
+        total_chat_earnings = {k: v if v is not None else 0 for k, v in total_chat_earnings.items()}
+        total_call_earnings = {k: v if v is not None else 0 for k, v in total_call_earnings.items()}
+        total_gift_sum = {k: v if v is not None else 0 for k, v in total_gift_sum.items()}
 
         current_revenue = (
             total_chat_earnings.get('total_curr_month', 0) * 2 +
@@ -489,7 +497,7 @@ class RevenueMonthly(APIView):
             monthly_revenue[entry['month']] += entry.get('total_revenue', 0)
 
         # Convert to a sorted list of tuples for easier processing
-        monthly_revenue = sorted(monthly_revenue.items())
+        monthly_revenue = {str(i):j for i,j in monthly_revenue.items()}
 
         return Response(monthly_revenue)
 
@@ -504,7 +512,7 @@ class RevenueService(APIView):
         call_total_revenue = CallStarted.objects.aggregate(total_revenue=Sum('astro_charge'))['total_revenue'] or 0
 
         # Aggregate total revenue from Gift
-        gift_total_revenue = Gift.objects.aggregate(total_revenue=Sum('gift__price'))['total_revenue'] or 0
+        gift_total_revenue = SendGift.objects.aggregate(total_revenue=Sum('gift__price'))['total_revenue'] or 0
 
         # Create a defaultdict to store revenue by type
         revenue = defaultdict(int)
