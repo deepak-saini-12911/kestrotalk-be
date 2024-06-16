@@ -285,8 +285,8 @@ def get_pdf_horscope(name, gender, day, month, year, hour, mins, lat, lon):
     })
 
     # Replace 'your_username' and 'your_password' with the actual username and password
-    username = '631062'
-    password = 'c64380bfe21c013e914c3ab393392b949598ccf3'
+    username = '630280'
+    password = '4a920b13fc70ddba1537818126ace0fabc1b290c'
 
     # Encode the username and password for basic auth
     auth_str = f"{username}:{password}"
@@ -303,7 +303,7 @@ def get_pdf_horscope(name, gender, day, month, year, hour, mins, lat, lon):
     print(response.text)
     return response.json()
 
-def extract_chart_pages_from_pdf(pdf_url):
+def extract_chart_pages_from_pdf(pdf_url, inst_id):
     """
     Extracts pages containing charts from a PDF file and captures screenshots.
 
@@ -331,7 +331,7 @@ def extract_chart_pages_from_pdf(pdf_url):
         page = doc.load_page(page_num)
         if "Chart" in page.get_text():
             image = page.get_pixmap()
-            screenshot_path = f"{media_path}/chart_page_{page_num + 1}.png"
+            screenshot_path = f"{media_path}/chart_page_{page_num + 1}_{inst_id}.png"
             image.save(screenshot_path)
             chart_pages.append(screenshot_path)
     doc.close()

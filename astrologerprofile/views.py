@@ -6,11 +6,12 @@ from django.http.response import Http404
 from rest_framework.response import Response
 from rest_framework import status
 from rest_framework.views import APIView
-from django.db.models import Avg, Count
+from django.db.models import Avg, Count, F, ExpressionWrapper, DurationField, Sum
 from django.shortcuts import get_object_or_404
 from userprofile.models import UserProfile, Wallet
 from chat.fcm_manager import sendPush
 from account.models import User, FCMTokens
+from chat.models import ChatStarted, CallStarted
 # Create your views here.
 
 class AstrologerProfileApiview(APIView):
@@ -738,7 +739,61 @@ class TopAstrologerApiview(APIView):
         return Response({
             'message': 'TOp Astrologer  Deleted Successfully'
         })
+
+
+class AstrologerPerformance(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        astro_id = request.GET.get("astrologer")
+        astro_profile = AstrologerProfile.objects.get(id=astro_id)
+
+        reviews = Reviews.objects.filter(astrologer_reviews=astro_profile, delete=False)
+
+        average_rating = reviews.aggregate(Avg('rating'))['rating__avg']
     
+        # Handle the case where there are no reviews
+        if average_rating is None:
+            average_rating = 0
+
+        # Calculate total chat minutes
+        chats = ChatStarted.objects.filter(astrologer=astro_profile)
+        chats = chats.annotate(duration=ExpressionWrapper(F('ended_at') - F('started_at'), output_field=DurationField()))
+        total_chat_minutes = chats.aggregate(total=Sum('duration'))['total']
+        
+        if total_chat_minutes is None:
+            total_chat_minutes = timedelta(0)
+        
+        total_chat_minutes = total_chat_minutes.total_seconds() / 60  # Convert to minutes
+
+        # Calculate total call minutes
+        calls = CallStarted.objects.filter(astrologer=astro_profile)
+        calls = calls.annotate(duration=ExpressionWrapper(F('ended_at') - F('started_at'), output_field=DurationField()))
+        total_call_minutes = calls.aggregate(total=Sum('duration'))['total']
+        
+        if total_call_minutes is None:
+            total_call_minutes = timedelta(0)
+        
+        total_call_minutes = total_call_minutes.total_seconds() / 60  # Convert to minutes
+
+        # Calculate average minutes per chat
+        total_chats = chats.count()
+        avg_minutes_per_chat = total_chat_minutes / total_chats if total_chats > 0 else 0
+
+        # Calculate average minutes per call
+        total_calls = calls.count()
+        avg_minutes_per_call = total_call_minutes / total_calls if total_calls > 0 else 0
+
+        followers = FollowAstrologer.objects.filter(astrologer_follow=astro_profile, is_followed=True).count()
+
+        return Response({
+            'average_rating': average_rating,
+            'total_chat_minutes': total_chat_minutes,
+            'total_call_minutes': total_call_minutes,
+            'avg_minutes_per_chat': avg_minutes_per_chat,
+            'avg_minutes_per_call': avg_minutes_per_call,
+            "followers":followers
+        })
 
 class TopAstrologerPriceApiview(APIView):
     permission_classes = [AllowAny]

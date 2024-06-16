@@ -479,7 +479,7 @@ class AllKundaliUser(APIView):
                 data['mangdaldosh'] = mangaldosh(str(user_details.dob.strftime('%d/%m/%Y')), str(user_details.tob)[:-3], lat, lon,  user_details.tz)
                 data['horoscope_pdf'] = get_pdf_horscope(str(user_details.name), str(user_details.gender), str(user_details.dob.day), str(user_details.dob.month), str(user_details.dob.year), str(user_details.tob.hour), str(user_details.tob.mins), lat, lon)
                 if 'pdf_url' in data['horoscope_pdf']:
-                    chart_pages = extract_chart_pages_from_pdf(data['horoscope_pdf']['pdf_url'])
+                    chart_pages = extract_chart_pages_from_pdf(data['horoscope_pdf']['pdf_url'], user_details.pk)
                     data['charts'] = chart_pages
                     
                 serializer = KundaliUserSerialziers(data=data)
