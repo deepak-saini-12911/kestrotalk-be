@@ -5,8 +5,8 @@ from .serializer import ApiTokenTempSerializers
 import pytz
 import json
 import base64
-import fitz  # PyMuPDF
-import cv2
+# import fitz  # PyMuPDF
+# import cv2
 
 zordic = {"Aries":1, "Taurus":2, "Gemini":3, "Cancer":4, "Leo":5, "Virgo":6, "Libra":7, "Scorpio":8, "Sagittarius":9, "Capricorn":10, "Aquarius":11, "Pisces":12}
 api_key = "066c3ec4-d221-5190-9065-d4f3f812e42f"

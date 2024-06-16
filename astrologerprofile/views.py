@@ -6,7 +6,7 @@ from django.http.response import Http404
 from rest_framework.response import Response
 from rest_framework import status
 from rest_framework.views import APIView
-from django.db.models import Avg, Count
+from django.db.models import Avg, Count, F, ExpressionWrapper, DurationField, Sum
 from django.shortcuts import get_object_or_404
 from userprofile.models import UserProfile, Wallet
 from chat.fcm_manager import sendPush
@@ -746,9 +746,9 @@ class AstrologerPerformance(APIView):
 
     def get(self, request):
         astro_id = request.GET.get("astrologer")
-        astro_profile = Astrologer_Profile.objects.get(id=astro_id)
+        astro_profile = AstrologerProfile.objects.get(id=astro_id)
 
-        reviews = Reviews.objects.filter(astrologer_reviews=astro_profile, deleted=False)
+        reviews = Reviews.objects.filter(astrologer_reviews=astro_profile, delete=False)
 
         average_rating = reviews.aggregate(Avg('rating'))['rating__avg']
     
