@@ -52,4 +52,12 @@ urlpatterns = [
      path('astrologer-gender/',TotalAgeGenderAstrloger.as_view(), name="TotalAgeGenderAstrloger"),
      path('user-gender/',TotalAgeGenderUser.as_view(), name="TotalAgeGenderUser"),
 
+     path('total-revenue/', TotalRevenue.as_view(), name="TotalRevenue"),
+     path('active-user/', ActiveUser.as_view(), name="ActiveUser"),
+     path('top-astrologer-month/', TopAstroMonth.as_view(), name="TopAstroMonth"),
+     path('growth-rate/', RevenueGrowthRate.as_view(), name="RevenueGrowthRate"),
+     path('revenue/', RevenueMonthly.as_view(), name="RevenueMonthly"),
+     path('revenue-service/', RevenueService.as_view(), name="RevenueService"),
+     path('user-activate/', UserAct.as_view(), name="UserAct"),
+     path('usage-duration/', UsageDuration.as_view(), name="UsageDuration"),
 ]
