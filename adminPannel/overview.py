@@ -7,14 +7,19 @@ from django.http.response import Http404
 from rest_framework.response import Response
 from userprofile.models import UserProfile,Wallet
 from astrologerprofile.models import AstrologerProfile
+from astrologerprofile.serializer import AstrologerProfileSerializers
 from rest_framework import status
 from kestrotalk.pagination import CommonPagination
-from django.db.models import Sum
 from django.utils import timezone
-from django.db.models import Sum, Q
-from django.db.models import Count
-from chat.models import ChatStarted, CallStarted
+from django.db.models import Sum, Q, Count, ExpressionWrapper, DurationField, F, Avg
+from django.db.models.functions import TruncMonth, Coalesce
+from chat.models import ChatStarted, CallStarted, LiveSession
 from collections import defaultdict
+from gifts.models import SendGift
+from itertools import chain
+from collections import defaultdict
+from datetime import datetime
+
 class TotalNumberOfuser(APIView):
     permission_classes = [IsAuthenticated]
 
@@ -253,3 +258,321 @@ class TotalPoojaBooking(APIView):
             'total_pooja_count': total_pooja_count,
             'user_wise_pooja_count': user_wise_pooja_count
         })
+
+class TotalRevenue(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        today = timezone.now().date()
+        start_of_month = today.replace(day=1)
+
+        # Calculate total earnings from chats
+        total_chat_earnings = ChatStarted.objects.aggregate(
+            total_lifetime_earnings=Sum('astro_charge'),
+            total_monthly_earnings=Sum('astro_charge', filter=Q(started_at__gte=start_of_month)),
+            total_todays_earnings=Sum('astro_charge', filter=Q(started_at__date=today))
+        )
+
+        # Calculate total earnings from calls
+        total_call_earnings = CallStarted.objects.aggregate(
+            total_lifetime_earnings=Sum('astro_charge'),
+            total_monthly_earnings=Sum('astro_charge', filter=Q(started_at__gte=start_of_month)),
+            total_todays_earnings=Sum('astro_charge', filter=Q(started_at__date=today))
+        )
+
+        total_gift_sum = SendGift.objects.aggregate(
+            total=Sum('gift__price'),
+            total_monthly=Sum('gift__price', filter=Q(created_at__gte=start_of_month)),
+            total_todays=Sum('gift__price', filter=Q(created_at__gte=today)),
+        )
+
+        # Combine the total earnings
+        total_earnings = {
+            'total_chat_lifetime_earnings': total_chat_earnings['total_lifetime_earnings'] or 0,
+            'total_chat_monthly_earnings': total_chat_earnings['total_monthly_earnings'] or 0,
+            'total_chat_todays_earnings': total_chat_earnings['total_todays_earnings'] or 0,
+            'total_call_lifetime_earnings': total_call_earnings['total_lifetime_earnings'] or 0,
+            'total_call_monthly_earnings': total_call_earnings['total_monthly_earnings'] or 0,
+            'total_call_todays_earnings': total_call_earnings['total_todays_earnings'] or 0,
+            'total_lifetime_earnings': (total_chat_earnings['total_lifetime_earnings'] or 0) + (total_call_earnings['total_lifetime_earnings'] or 0),
+            'total_monthly_earnings': (total_chat_earnings['total_monthly_earnings'] or 0) + (total_call_earnings['total_monthly_earnings'] or 0),
+            'total_todays_earnings': (total_chat_earnings['total_todays_earnings'] or 0) + (total_call_earnings['total_todays_earnings'] or 0),
+        }
+
+        total_earnings = {
+            key: value * 2 for key, value in total_earnings.items()
+        }
+
+        print(total_gift_sum)
+        total_earnings['total_gift_lifetime'] = total_gift_sum['total'] or 0
+        total_earnings['total_gift_monthly'] = total_gift_sum['total_monthly'] or 0
+        total_earnings['total_gift_todays'] = total_gift_sum['total_todays'] or 0
+        total_earnings['total_lifetime_earnings'] += (total_gift_sum['total'] or 0)
+        total_earnings['total_monthly_earnings'] += (total_gift_sum['total_monthly'] or 0)
+        total_earnings['total_todays_earnings'] += (total_gift_sum['total_todays'] or 0)
+
+        return Response(total_earnings)
+
+class ActiveUser(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        start_date = request.GET.get('start_date')
+        end_date = request.GET.get('end_date')
+
+        chat_users = UserProfile.objects.filter(
+            user_chat__started_at__gte=start_date,
+            user_chat__ended_at__lte=end_date
+        ).distinct()
+
+        # Filter UserProfile instances in CallStarted within the date range
+        call_users = UserProfile.objects.filter(
+            user_call__started_at__gte=start_date,
+            user_call__ended_at__lte=end_date
+        ).distinct()
+
+        # Combine the two querysets
+        combined_users = chat_users | call_users
+
+        # Get unique UserProfile instances
+        unique_users = combined_users.distinct()
+
+        return Response({"activate_users":len(unique_users)})
+
+class TopAstroMonth(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        date = request.GET.get('date')
+        if date:
+            today = datetime.strptime(date, '%Y-%m-%d').date()
+        else:
+            today = timezone.now().date()
+        start_of_month = today.replace(day=1)
+
+        # Count activities in ChatStarted
+        chat_counts = ChatStarted.objects.filter(
+            started_at__gte=start_of_month,
+            ended_at__lte=today
+        ).values('astrologer').annotate(chat_count=Count('id'))
+
+        # Count activities in CallStarted
+        call_counts = CallStarted.objects.filter(
+            started_at__gte=start_of_month,
+            ended_at__lte=today
+        ).values('astrologer').annotate(call_count=Count('id'))
+
+        # Count activities in LiveSession where user is the astrologer
+        live_counts = LiveSession.objects.filter(
+            start__gte=start_of_month,
+            end__lte=today
+        ).annotate(
+            astrologer=F('user__astrologerprofile')
+        ).values('astrologer').annotate(live_count=Count('id'))
+
+        # Combine and aggregate the counts manually
+        activity_counts = defaultdict(lambda: {'chat_count': 0, 'call_count': 0, 'live_count': 0, 'total_activity': 0})
+
+        for entry in chat_counts:
+            activity_counts[entry['astrologer']]['chat_count'] += entry['chat_count']
+            activity_counts[entry['astrologer']]['total_activity'] += entry['chat_count']
+
+        for entry in call_counts:
+            activity_counts[entry['astrologer']]['call_count'] += entry['call_count']
+            activity_counts[entry['astrologer']]['total_activity'] += entry['call_count']
+
+        for entry in live_counts:
+            activity_counts[entry['astrologer']]['live_count'] += entry['live_count']
+            activity_counts[entry['astrologer']]['total_activity'] += entry['live_count']
+
+        # Find the astrologer with the maximum activity
+        max_activity_astrologer_id = max(activity_counts, key=lambda k: activity_counts[k]['total_activity'], default=None)
+
+        # Get the actual AstrologerProfile instance
+        if max_activity_astrologer_id:
+            astrologer_with_max_activity = AstrologerProfile.objects.get(pk=max_activity_astrologer_id)
+            serializer = AstrologerProfileSerializers(astrologer_with_max_activity)
+            return Response({'top_astrologer': serializer.data})
+        else:
+            return Response({'top_astrologer': "No data yet"})
+
+class RevenueGrowthRate(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+
+        today = timezone.now().date()
+        start_of_month = today.replace(day=1)
+        curr_month = start_of_month.month
+
+        prev_month = today.replace(day=1, month=curr_month-1)
+
+        # Calculate total earnings from chats
+        total_chat_earnings = ChatStarted.objects.aggregate(
+            total_curr_month=Sum('astro_charge', filter=Q(started_at__gte=start_of_month)),
+            total_prev_month=Sum('astro_charge', filter=Q(started_at__date=prev_month))
+        )
+
+        # Calculate total earnings from calls
+        total_call_earnings = CallStarted.objects.aggregate(
+            total_curr_month=Sum('astro_charge', filter=Q(started_at__gte=start_of_month)),
+            total_prev_month=Sum('astro_charge', filter=Q(started_at__date=prev_month))
+        )
+
+        total_gift_sum = SendGift.objects.aggregate(
+            total_curr_month=Sum('gift__price', filter=Q(created_at__gte=start_of_month)),
+            total_prev_month=Sum('gift__price', filter=Q(created_at__gte=prev_month)),
+        )
+
+        # Replace None with 0 in the aggregation results
+        total_chat_earnings = {k: v if v is not None else 0 for k, v in total_chat_earnings.items()}
+        total_call_earnings = {k: v if v is not None else 0 for k, v in total_call_earnings.items()}
+        total_gift_sum = {k: v if v is not None else 0 for k, v in total_gift_sum.items()}
+
+        current_revenue = (
+            total_chat_earnings.get('total_curr_month', 0) * 2 +
+            total_call_earnings.get('total_curr_month', 0) * 2 +
+            total_gift_sum.get('total_curr_month', 0) * 2
+        )
+
+        prev_revenue = (
+            total_chat_earnings.get('total_prev_month', 0) +
+            total_call_earnings.get('total_prev_month', 0) +
+            total_gift_sum.get('total_prev_month', 0)
+        )
+
+        if prev_revenue != 0:
+            percentage_change = ((current_revenue - prev_revenue) / prev_revenue) * 100
+        else:
+            percentage_change = None
+
+        return Response({'revenue_growth':percentage_change})
+
+
+class RevenueMonthly(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        start_date = request.GET.get('start_date')
+        end_date = request.GET.get('end_date')
+
+        chat_revenue_by_month = (
+            ChatStarted.objects.filter(started_at__gte=start_date, started_at__lte=end_date)
+            .annotate(month=TruncMonth('started_at'))
+            .values('month')
+            .annotate(total_revenue=Sum('astro_charge'))
+            .order_by('month')
+        )
+
+        # Aggregate revenue by month from CallStarted
+        call_revenue_by_month = (
+            CallStarted.objects.filter(started_at__gte=start_date, started_at__lte=end_date)
+            .annotate(month=TruncMonth('started_at'))
+            .values('month')
+            .annotate(total_revenue=Sum('astro_charge'))
+            .order_by('month')
+        )
+
+        # Aggregate revenue by month from CallStarted
+        gift_revenue_by_month = (
+            SendGift.objects.filter(created_at__gte=start_date, created_at__lte=end_date)
+            .annotate(month=TruncMonth('created_at'))
+            .values('month')
+            .annotate(total_revenue=Sum('gift__price'))
+            .order_by('month')
+        )
+
+        monthly_revenue = defaultdict(int)
+
+        # Sum up the revenues from chat sessions
+        for entry in chat_revenue_by_month:
+            monthly_revenue[entry['month']] += entry.get('total_revenue', 0) *2
+
+        # Sum up the revenues from call sessions
+        for entry in call_revenue_by_month:
+            monthly_revenue[entry['month']] += entry.get('total_revenue', 0) *2
+
+        # Sum up the revenues from call sessions
+        for entry in gift_revenue_by_month:
+            monthly_revenue[entry['month']] += entry.get('total_revenue', 0)
+
+        # Convert to a sorted list of tuples for easier processing
+        monthly_revenue = {str(i):j for i,j in monthly_revenue.items()}
+
+        return Response(monthly_revenue)
+
+class RevenueService(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        # Aggregate total revenue from ChatStarted
+        chat_total_revenue = ChatStarted.objects.aggregate(total_revenue=Sum('astro_charge'))['total_revenue'] or 0
+
+        # Aggregate total revenue from CallStarted
+        call_total_revenue = CallStarted.objects.aggregate(total_revenue=Sum('astro_charge'))['total_revenue'] or 0
+
+        # Aggregate total revenue from Gift
+        gift_total_revenue = SendGift.objects.aggregate(total_revenue=Sum('gift__price'))['total_revenue'] or 0
+
+        # Create a defaultdict to store revenue by type
+        revenue = defaultdict(int)
+
+        # Store total revenue for chat and call
+        revenue['chat'] = chat_total_revenue
+        revenue['call'] = call_total_revenue
+        revenue['gift'] = gift_total_revenue
+
+        return Response(revenue)
+
+class UserAct(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        today = timezone.now().date()
+        start_of_month = today.replace(day=1)
+        curr_month = start_of_month.month
+
+        start_of_day = timezone.now().replace(hour=0, minute=0, second=0, microsecond=0)
+
+        # Monthly active users (chats and calls)
+        chat_users_this_month = set(ChatStarted.objects.filter(started_at__gte=start_of_month).values_list('user', flat=True))
+        call_users_this_month = set(CallStarted.objects.filter(started_at__gte=start_of_month).values_list('user', flat=True))
+        monthly_active_users = chat_users_this_month.union(call_users_this_month)
+
+        # Daily active users (chats and calls)
+        chat_users_today = set(ChatStarted.objects.filter(started_at__gte=start_of_day).values_list('user', flat=True))
+        call_users_today = set(CallStarted.objects.filter(started_at__gte=start_of_day).values_list('user', flat=True))
+        daily_active_users = chat_users_today.union(call_users_today)
+
+        # Prepare the response data
+        response_data = {
+            'monthly_active_users': len(monthly_active_users),
+            'daily_active_users': len(daily_active_users),
+        }
+
+        return Response(response_data)
+
+class UsageDuration(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        # Calculate session durations and average duration for chats
+        chat_durations = ChatStarted.objects.annotate(
+            duration=ExpressionWrapper(F('ended_at') - F('started_at'), output_field=DurationField())
+        ).values_list('duration', flat=True)
+
+        average_chat_duration = chat_durations.aggregate(Avg('duration'))['duration__avg'] or timedelta(0)
+
+        # Calculate session durations and average duration for calls
+        call_durations = CallStarted.objects.annotate(
+            duration=ExpressionWrapper(F('ended_at') - F('started_at'), output_field=DurationField())
+        ).values_list('duration', flat=True)
+
+        average_call_duration = call_durations.aggregate(Avg('duration'))['duration__avg'] or timedelta(0)
+
+        return Response({
+            "avg_chat_duration":average_chat_duration,
+            "avg_call_duration":average_call_duration,
+            "avg_duration":(average_chat_duration+average_call_duration)/2
+        })
+
