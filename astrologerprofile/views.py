@@ -12,6 +12,7 @@ from userprofile.models import UserProfile, Wallet
 from chat.fcm_manager import sendPush
 from account.models import User, FCMTokens
 from chat.models import ChatStarted, CallStarted
+from datetime import timedelta
 # Create your views here.
 
 class AstrologerProfileApiview(APIView):

@@ -19,6 +19,7 @@ from userprofile.serializer import UserProfileSerializers
 from twilio.rest import Client
 from django.conf import settings
 from userprofile.models import UserProfile
+from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken, OutstandingToken
     
 class Register(generics.GenericAPIView):
     permission_classes = [AllowAny]
@@ -269,3 +270,46 @@ class FCMTokenView(APIView):
         }
 
         return response
+
+
+class LogoutAPIView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        try:
+            # Blacklist the refresh token
+            refresh_token = request.data.get('refresh_token')
+            if refresh_token is not None:
+                token = RefreshToken(refresh_token)
+                token.blacklist()
+
+            # Delete the FCM token
+            FCMTokens.objects.filter(user=request.user).delete()
+
+            return Response({"detail": "Successfully logged out."}, status=status.HTTP_200_OK)
+
+        except Exception as e:
+            return Response({"detail": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+
+class DeleteAccountAPIView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def delete(self, request):
+        user = request.user
+
+        try:
+            # Blacklist all refresh tokens for the user
+            tokens = OutstandingToken.objects.filter(user=user)
+            for token in tokens:
+                BlacklistedToken.objects.get_or_create(token=token)
+            
+            # Delete the FCM tokens
+            FCMTokens.objects.filter(user=user).delete()
+            
+            # Delete the user account
+            user.delete()
+
+            return Response({"detail": "Account deleted successfully."}, status=status.HTTP_200_OK)
+
+        except Exception as e:
+            return Response({"detail": str(e)}, status=status.HTTP_400_BAD_REQUEST)
