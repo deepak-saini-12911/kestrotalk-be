@@ -1,5 +1,5 @@
 from django.urls import path,include
-from .views import Register,userData,update_profile,PasswordResetAPIView,OTPVerificationView,ResendOTPAPIview,FCMTokenView,LoginPassword
+from .views import Register,userData,update_profile,PasswordResetAPIView,OTPVerificationView,ResendOTPAPIview,FCMTokenView,LoginPassword,LogoutAPIView,DeleteAccountAPIView
 from django.contrib.auth.views import PasswordResetView, PasswordResetDoneView, PasswordResetConfirmView, PasswordResetCompleteView
 
 urlpatterns = [
@@ -15,9 +15,9 @@ urlpatterns = [
      path('reset/done/', PasswordResetCompleteView.as_view(), name='password_reset_complete'),
      path('password_reset/', PasswordResetAPIView.as_view(), name='password_reset'),
      path('fcm-token/', FCMTokenView.as_view(), name='password_reset'),
-
-
+     path('logout/', LogoutAPIView.as_view(), name='logout'),
      path('login-password/', LoginPassword.as_view(), name='LoginPassword'),
+     path('delete-account/', DeleteAccountAPIView.as_view(), name='DeleteAccountAPIView'),
 
 
 ]

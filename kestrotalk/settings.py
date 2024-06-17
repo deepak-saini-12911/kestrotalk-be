@@ -199,6 +199,9 @@ REST_FRAMEWORK = {
      'rest_framework.authentication.SessionAuthentication',
      'rest_framework.authentication.BasicAuthentication',
      ),
+     'TOKEN_BLACKLIST': {
+        'ENABLED': True,
+    },
     #'DEFAULT_PAGINATION_CLASS': 'rest_framework.pagination.PageNumberPaginaion',
 }
 
@@ -245,3 +248,5 @@ TWILIO_AUTH_TOKEN="170a0c3be3ae6fcda6cba06a7221841a"
 TWILIO_PHONE_NUMBER="+15515507366"
 
 DATA_UPLOAD_MAX_MEMORY_SIZE = 5024 * 5024 * 5024  # 1 GB 
+
+
