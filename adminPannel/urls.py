@@ -60,4 +60,7 @@ urlpatterns = [
      path('revenue-service/', RevenueService.as_view(), name="RevenueService"),
      path('user-activate/', UserAct.as_view(), name="UserAct"),
      path('usage-duration/', UsageDuration.as_view(), name="UsageDuration"),
+     path('astro-preformance/', TopAstrlogerPerformance.as_view(), name="TopAstrlogerPerformance"),
+     path('service-popularity/', ServicePopulatrity.as_view(), name="ServicePopulatrity"),
+     # path('time-based/', TimeBasedAna.as_view(), name="TimeBasedAna"),
 ]

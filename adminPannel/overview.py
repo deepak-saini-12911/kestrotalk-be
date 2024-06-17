@@ -12,13 +12,13 @@ from rest_framework import status
 from kestrotalk.pagination import CommonPagination
 from django.utils import timezone
 from django.db.models import Sum, Q, Count, ExpressionWrapper, DurationField, F, Avg
-from django.db.models.functions import TruncMonth, Coalesce
+from django.db.models.functions import TruncMonth, Coalesce, TruncHour, TruncDay, TruncWeek
 from chat.models import ChatStarted, CallStarted, LiveSession
 from collections import defaultdict
 from gifts.models import SendGift
 from itertools import chain
-from collections import defaultdict
 from datetime import datetime
+from django.utils.dateparse import parse_datetime
 
 class TotalNumberOfuser(APIView):
     permission_classes = [IsAuthenticated]
@@ -576,3 +576,165 @@ class UsageDuration(APIView):
             "avg_duration":(average_chat_duration+average_call_duration)/2
         })
 
+class TopAstrlogerPerformance(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        start_date = request.GET.get('start_date')
+        end_date = request.GET.get('end_date')
+
+        if not start_date and not end_date:
+            chat = ChatStarted.objects.all()
+            call = CallStarted.objects.all()
+        else:
+            chat = ChatStarted.objects.filter(started_at__date__gte=start_date, started_at__date__lte=end_date)
+            call = CallStarted.objects.filter(started_at__date__gte=start_date, started_at__date__lte=end_date)
+
+        chat_aggregates = chat.values('astrologer__id', 'astrologer__name').annotate(
+            total_sessions=Count('id'),
+            total_revenue=Sum('astro_charge')
+        )
+
+        # Get the number of call sessions and revenue by each astrologer
+        call_aggregates = call.values('astrologer__id', 'astrologer__name').annotate(
+            total_sessions=Count('id'),
+            total_revenue=Sum('astro_charge')
+        )
+
+        # Combine chat and call aggregates
+        combined_aggregates = defaultdict(lambda: {'total_sessions': 0, 'total_revenue': 0})
+
+        for item in chain(chat_aggregates, call_aggregates):
+            astro_id = item['astrologer__id']
+            astro_name = item['astrologer__name']
+            combined_aggregates[astro_id]['astrologer_name'] = astro_name
+            combined_aggregates[astro_id]['total_sessions'] += item['total_sessions']
+            combined_aggregates[astro_id]['total_revenue'] += item['total_revenue']
+
+        # Convert combined_aggregates to a list of dictionaries for sorting
+        combined_aggregates_list = [
+            {
+                'astrologer_id': astro_id,
+                'astrologer_name': data['astrologer_name'],
+                'total_sessions': data['total_sessions'],
+                'total_revenue': data['total_revenue']
+            }
+            for astro_id, data in combined_aggregates.items()
+        ]
+
+        # Sort by total_sessions
+        sorted_by_sessions = sorted(combined_aggregates_list, key=lambda x: x['total_sessions'], reverse=True)
+
+        # Sort by total_revenue
+        sorted_by_revenue = sorted(combined_aggregates_list, key=lambda x: x['total_revenue'], reverse=True)
+
+        response_data = {
+            'sessions_top': sorted_by_sessions,
+            'revenue_top': sorted_by_revenue
+        }
+
+        return Response(response_data, status=status.HTTP_200_OK)
+
+
+class ServicePopulatrity(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        chats = ChatStarted.objects.all().count()
+        call = CallStarted.objects.all().count()
+        live = LiveSession.objects.all().count()
+
+        service_popularity = [
+            {'service': 'chat', 'count': chats},
+            {'service': 'call', 'count': call},
+            {'service': 'live', 'count': live}
+        ]
+
+        # Sort the service popularity data
+        sorted_service_popularity = sorted(service_popularity, key=lambda x: x['count'], reverse=True)
+
+        # response_data = {
+        #     'service': sorted_service_popularity
+        # }
+
+        return Response(sorted_service_popularity)
+
+# class TimeBasedAna(APIView):
+#     permission_classes = [IsAuthenticated]
+
+#     def get(self, request):
+#         period = request.query_params.get('period', 'hourly')
+#         current_time = datetime.now()
+
+#         if period == 'hourly':
+#             # Aggregate chat and call requests by hour
+#             chat_data = ChatStarted.objects.annotate(hour=TruncHour('started_at')).values('hour').annotate(count=Count('id'))
+#             call_data = CallStarted.objects.annotate(hour=TruncHour('started_at')).values('hour').annotate(count=Count('id'))
+#             aggregated_data = self.aggregate_data(chat_data, call_data, 'hour')
+
+#             # Format period as time (HH:00)
+#             formatted_data = [{'period': item['period'].strftime('%H:%M'), 'engagement_count': item['engagement_count']} for item in aggregated_data]
+
+#             # Find the maximum engagement period for each day
+#             max_engagement = self.find_max_engagement_daily(aggregated_data)
+
+#         else:
+#             return Response({"error": "Invalid period specified. Use 'hourly'."}, status=status.HTTP_400_BAD_REQUEST)
+
+#         response_data = {
+#             'engagement_stats': formatted_data,
+#             'max_engagement': max_engagement
+#         }
+
+#         return Response(response_data, status=status.HTTP_200_OK)
+
+#     def aggregate_data(self, chat_data, call_data, period_key):
+#         # Combine chat and call data
+#         combined_data = {}
+#         for item in chat_data:
+#             period = item[period_key]
+#             if period not in combined_data:
+#                 combined_data[period] = 0
+#             combined_data[period] += item['count']
+
+#         for item in call_data:
+#             period = item[period_key]
+#             if period not in combined_data:
+#                 combined_data[period] = 0
+#             combined_data[period] += item['count']
+
+#         # Convert combined data to a list of dictionaries
+#         aggregated_data = [
+#             {'period': period, 'engagement_count': count}
+#             for period, count in combined_data.items()
+#         ]
+
+#         return aggregated_data
+
+#     def find_max_engagement_daily(self, aggregated_data):
+#         engagement_by_day = {}
+
+#         for item in aggregated_data:
+#             if 'period' in item and item['period']:
+#                 period = item['period']
+#                 try:
+#                     parsed_period = parse_datetime(period)
+#                     day = parsed_period.date()
+
+#                     if day not in engagement_by_day:
+#                         engagement_by_day[day] = {'max_engagement': 0, 'max_period': None}
+
+#                     if item['engagement_count'] > engagement_by_day[day]['max_engagement']:
+#                         engagement_by_day[day]['max_engagement'] = item['engagement_count']
+#                         engagement_by_day[day]['max_period'] = period
+
+#                 except Exception as e:
+#                     print(f"Error parsing period '{period}': {e}")
+
+#         # Find the overall maximum engagement period
+#         max_engagement = max(engagement_by_day.values(), key=lambda x: x['max_engagement'], default={'max_period': None, 'max_engagement': 0})
+
+#         return {
+#             'period': max_engagement['max_period'] if max_engagement['max_period'] is not None else "",
+#             'engagement_count': max_engagement['max_engagement']
+#         }
