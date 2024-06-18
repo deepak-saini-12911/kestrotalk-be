@@ -495,14 +495,17 @@ class RevenueMonthly(APIView):
         # Sum up the revenues from chat sessions
         for entry in chat_revenue_by_month:
             monthly_revenue[entry['month']] += entry.get('total_revenue', 0) *2
+            monthly_revenue[entry['month']]['chat'] = entry.get('total_revenue', 0) *2
 
         # Sum up the revenues from call sessions
         for entry in call_revenue_by_month:
             monthly_revenue[entry['month']] += entry.get('total_revenue', 0) *2
+            monthly_revenue[entry['month']]['call'] = entry.get('total_revenue', 0) *2
 
         # Sum up the revenues from call sessions
         for entry in gift_revenue_by_month:
             monthly_revenue[entry['month']] += entry.get('total_revenue', 0)
+            monthly_revenue[entry['month']]['gift'] = entry.get('total_revenue', 0) *2
 
         # Convert to a sorted list of tuples for easier processing
         monthly_revenue = {str(i):j for i,j in monthly_revenue.items()}
