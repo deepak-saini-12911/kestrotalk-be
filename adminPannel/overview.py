@@ -19,6 +19,7 @@ from gifts.models import SendGift
 from itertools import chain
 from datetime import datetime
 from django.utils.dateparse import parse_datetime
+from dateutil.relativedelta import relativedelta
 
 class TotalNumberOfuser(APIView):
     permission_classes = [IsAuthenticated]
@@ -319,6 +320,10 @@ class ActiveUser(APIView):
     def get(self, request):
         start_date = request.GET.get('start_date')
         end_date = request.GET.get('end_date')
+        
+        if not start_date and not end_date:
+            start_date = timezone.now().date()
+            end_date = timezone.now().date() - relativedelta(months=1)
 
         chat_users = UserProfile.objects.filter(
             user_chat__started_at__gte=start_date,
@@ -455,6 +460,9 @@ class RevenueMonthly(APIView):
     def get(self, request):
         start_date = request.GET.get('start_date')
         end_date = request.GET.get('end_date')
+        if not start_date and not end_date:
+            start_date = timezone.now().date()
+            end_date = timezone.now().date() - relativedelta(months=1)
 
         chat_revenue_by_month = (
             ChatStarted.objects.filter(started_at__gte=start_date, started_at__lte=end_date)
