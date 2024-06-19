@@ -20,6 +20,7 @@ from itertools import chain
 from datetime import datetime, timedelta
 from django.utils.dateparse import parse_datetime
 from dateutil.relativedelta import relativedelta
+import calendar
 
 class TotalNumberOfuser(APIView):
     permission_classes = [IsAuthenticated]
@@ -693,57 +694,74 @@ class TopAstrlogerPerformance(APIView):
         start_date = request.GET.get('start_date')
         end_date = request.GET.get('end_date')
 
-        if not start_date and not end_date:
-            chat = ChatStarted.objects.all()
-            call = CallStarted.objects.all()
-        else:
-            chat = ChatStarted.objects.filter(started_at__date__gte=start_date, started_at__date__lte=end_date)
-            call = CallStarted.objects.filter(started_at__date__gte=start_date, started_at__date__lte=end_date)
+        if not start_date or not end_date:
+            return Response({'error': 'Please provide both start_date and end_date'}, status=status.HTTP_400_BAD_REQUEST)
 
-        chat_aggregates = chat.values('astrologer__id', 'astrologer__name').annotate(
-            total_sessions=Count('id'),
-            total_revenue=Sum('astro_charge')
-        )
+        start_date = datetime.strptime(start_date, '%Y-%m-%d').date()
+        end_date = datetime.strptime(end_date, '%Y-%m-%d').date()
 
-        # Get the number of call sessions and revenue by each astrologer
-        call_aggregates = call.values('astrologer__id', 'astrologer__name').annotate(
-            total_sessions=Count('id'),
-            total_revenue=Sum('astro_charge')
-        )
+        if start_date > end_date:
+            return Response({'error': 'start_date cannot be greater than end_date'}, status=status.HTTP_400_BAD_REQUEST)
 
-        # Combine chat and call aggregates
-        combined_aggregates = defaultdict(lambda: {'total_sessions': 0, 'total_revenue': 0})
+        monthly_aggregates = []
 
-        for item in chain(chat_aggregates, call_aggregates):
-            astro_id = item['astrologer__id']
-            astro_name = item['astrologer__name']
-            combined_aggregates[astro_id]['astrologer_name'] = astro_name
-            combined_aggregates[astro_id]['total_sessions'] += item['total_sessions']
-            combined_aggregates[astro_id]['total_revenue'] += item['total_revenue']
+        current_date = start_date
+        while current_date <= end_date:
+            first_day_of_month = current_date.replace(day=1)
+            _, last_day_of_month = calendar.monthrange(current_date.year, current_date.month)
+            last_day_of_month = current_date.replace(day=last_day_of_month)
 
-        # Convert combined_aggregates to a list of dictionaries for sorting
-        combined_aggregates_list = [
-            {
-                'astrologer_id': astro_id,
-                'astrologer_name': data['astrologer_name'],
-                'total_sessions': data['total_sessions'],
-                'total_revenue': data['total_revenue']
-            }
-            for astro_id, data in combined_aggregates.items()
-        ]
+            if last_day_of_month > end_date:
+                last_day_of_month = end_date
 
-        # Sort by total_sessions
-        sorted_by_sessions = sorted(combined_aggregates_list, key=lambda x: x['total_sessions'], reverse=True)
+            chat = ChatStarted.objects.filter(started_at__date__gte=first_day_of_month, started_at__date__lte=last_day_of_month)
+            call = CallStarted.objects.filter(started_at__date__gte=first_day_of_month, started_at__date__lte=last_day_of_month)
 
-        # Sort by total_revenue
-        sorted_by_revenue = sorted(combined_aggregates_list, key=lambda x: x['total_revenue'], reverse=True)
+            chat_aggregates = chat.values('astrologer__id', 'astrologer__name', 'astrologer__profile_picture').annotate(
+                total_sessions=Count('id'),
+                total_revenue=Sum('astro_charge')
+            )
 
-        response_data = {
-            'sessions_top': sorted_by_sessions,
-            'revenue_top': sorted_by_revenue
-        }
+            call_aggregates = call.values('astrologer__id', 'astrologer__name', 'astrologer__profile_picture').annotate(
+                total_sessions=Count('id'),
+                total_revenue=Sum('astro_charge')
+            )
 
-        return Response(response_data, status=status.HTTP_200_OK)
+            combined_aggregates = defaultdict(lambda: {'total_sessions': 0, 'total_revenue': 0})
+
+            for item in chain(chat_aggregates, call_aggregates):
+                astro_id = item['astrologer__id']
+                astro_name = item['astrologer__name']
+                profile_picture = item['astrologer__profile_picture']
+                combined_aggregates[astro_id]['astrologer_name'] = astro_name
+                combined_aggregates[astro_id]['profile_picture'] = "/media/" + profile_picture
+                combined_aggregates[astro_id]['total_sessions'] += item['total_sessions']
+                combined_aggregates[astro_id]['total_revenue'] += item['total_revenue']
+
+            combined_aggregates_list = [
+                {
+                    'astrologer_id': astro_id,
+                    'astrologer_name': data['astrologer_name'],
+                    'profile': data['profile_picture'],
+                    'total_sessions': data['total_sessions'],
+                    'total_revenue': data['total_revenue'],
+                    'month': first_day_of_month.strftime('%Y-%m')
+                }
+                for astro_id, data in combined_aggregates.items()
+            ]
+
+            sorted_by_sessions = sorted(combined_aggregates_list, key=lambda x: x['total_sessions'], reverse=True)[:10]
+            sorted_by_revenue = sorted(combined_aggregates_list, key=lambda x: x['total_revenue'], reverse=True)[:10]
+
+            monthly_aggregates.append({
+                'month': first_day_of_month.strftime('%Y-%m'),
+                'sessions_top': sorted_by_sessions,
+                'revenue_top': sorted_by_revenue
+            })
+
+            current_date = (last_day_of_month + timedelta(days=1)).replace(day=1)
+
+        return Response(monthly_aggregates, status=status.HTTP_200_OK)
 
 
 class ServicePopulatrity(APIView):

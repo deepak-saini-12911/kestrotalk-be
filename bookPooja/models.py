@@ -21,3 +21,13 @@ class JoinPooja(BaseModel):
     book_pooja = models.ForeignKey(BookPooja,models.CASCADE,null=True,blank=True)
 
 
+class Remedy(BaseModel):
+    user = models.ForeignKey(User,models.CASCADE,null=True,blank=True)
+    seats = models.IntegerField(null=True,blank=True)
+    time = models.TimeField(null=True,blank=True)
+    date = models.DateField(null=True,blank=True)
+    title = models.CharField(max_length=100,null=True,blank=True)
+    tumbnail = models.ImageField(null=True,blank=True)
+    description = HTMLField()
+    price = models.FloatField(null=True,blank=True)
+    category_rem = models.CharField(max_length=255, blank=True, null=True)
