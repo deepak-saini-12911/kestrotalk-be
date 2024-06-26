@@ -62,5 +62,6 @@ urlpatterns = [
      path('usage-duration/', UsageDuration.as_view(), name="UsageDuration"),
      path('astro-preformance/', TopAstrlogerPerformance.as_view(), name="TopAstrlogerPerformance"),
      path('service-popularity/', ServicePopulatrity.as_view(), name="ServicePopulatrity"),
-     # path('time-based/', TimeBasedAna.as_view(), name="TimeBasedAna"),
+     path('time-based-hourly/', TimeBasedAna.as_view(), name="TimeBasedAna"),
+     path('time-based/', TimeBasedAnaDaily.as_view(), name="TimeBasedAna"),
 ]

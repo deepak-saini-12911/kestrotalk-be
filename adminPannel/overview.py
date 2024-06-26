@@ -17,9 +17,10 @@ from chat.models import ChatStarted, CallStarted, LiveSession
 from collections import defaultdict
 from gifts.models import SendGift
 from itertools import chain
-from datetime import datetime
+from datetime import datetime, timedelta
 from django.utils.dateparse import parse_datetime
 from dateutil.relativedelta import relativedelta
+import calendar
 
 class TotalNumberOfuser(APIView):
     permission_classes = [IsAuthenticated]
@@ -348,32 +349,78 @@ class TopAstroMonth(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        date = request.GET.get('date')
-        if date:
-            today = datetime.strptime(date, '%Y-%m-%d').date()
-        else:
-            today = timezone.now().date()
-        start_of_month = today.replace(day=1)
+        astro_id = request.GET.get('astrologer')
+
+        astro = AstrologerProfile.objects.get(pk=astro_id)
+        
+        today = timezone.now().date()
+
+        end_date = today - relativedelta(months=12)
 
         # Count activities in ChatStarted
         chat_counts = ChatStarted.objects.filter(
-            started_at__gte=start_of_month,
-            ended_at__lte=today
-        ).values('astrologer').annotate(chat_count=Count('id'))
+            astrologer=astro,
+            started_at__date__range=(end_date, today),
+        ).annotate(month=TruncMonth('started_at')) \
+            .values('month') \
+            .annotate(revenue=Sum('astro_charge'), session=Count('id')) \
+            .order_by('month')
 
         # Count activities in CallStarted
         call_counts = CallStarted.objects.filter(
-            started_at__gte=start_of_month,
-            ended_at__lte=today
-        ).values('astrologer').annotate(call_count=Count('id'))
+            astrologer=astro,
+            started_at__date__range=(end_date, today),
+        ).annotate(month=TruncMonth('started_at')) \
+            .values('month') \
+            .annotate(revenue=Sum('astro_charge'), session=Count('id')) \
+            .order_by('month')
 
         # Count activities in LiveSession where user is the astrologer
         live_counts = LiveSession.objects.filter(
-            start__gte=start_of_month,
-            end__lte=today
-        ).annotate(
-            astrologer=F('user__astrologerprofile')
-        ).values('astrologer').annotate(live_count=Count('id'))
+            user=astro.user,
+            created_at__date__range=(end_date, today),
+        ).annotate(month=TruncMonth('created_at')) \
+            .values('month') \
+            .annotate(session=Count('id')) \
+            .order_by('month')
+
+        # Aggregate data
+        monthly_activity = defaultdict(lambda: {'revenue': 0, 'chat_revenue':0, 'call_revenue':0, 'chat_sessions': 0, 'call_sessions': 0, 'live_sessions': 0})
+
+        # Sum up the revenues and sessions from chat sessions
+        for entry in chat_counts:
+            month = entry['month']
+            monthly_activity[month]['revenue'] += entry.get('revenue', 0)
+            monthly_activity[month]['chat_revenue'] += entry.get('revenue', 0)
+            monthly_activity[month]['chat_sessions'] += entry.get('session', 0)
+
+        # Sum up the revenues and sessions from call sessions
+        for entry in call_counts:
+            month = entry['month']
+            monthly_activity[month]['revenue'] += entry.get('revenue', 0)
+            monthly_activity[month]['call_revenue'] += entry.get('revenue', 0)
+            monthly_activity[month]['call_sessions'] += entry.get('session', 0)
+
+        # Sum up the sessions from live sessions
+        for entry in live_counts:
+            month = entry['month']
+            monthly_activity[month]['live_sessions'] += entry.get('session', 0)
+
+        # Prepare the response data
+        response_data = [
+            {
+                'date': month.isoformat(),
+                'total_revenue': data['revenue'],
+                'chat_revenue': data['chat_revenue'],
+                'call_revenue': data['call_revenue'],
+                'chat_sessions': data['chat_sessions'],
+                'call_sessions': data['call_sessions'],
+                'live_sessions': data['live_sessions']
+            }
+            for month, data in sorted(monthly_activity.items())
+        ]
+
+        return Response(response_data)
 
         # Combine and aggregate the counts manually
         activity_counts = defaultdict(lambda: {'chat_count': 0, 'call_count': 0, 'live_count': 0, 'total_activity': 0})
@@ -495,22 +542,31 @@ class RevenueMonthly(APIView):
         # Sum up the revenues from chat sessions
         for entry in chat_revenue_by_month:
             monthly_revenue[entry['month']] += entry.get('total_revenue', 0) *2
-            monthly_revenue[entry['month']]['chat'] = entry.get('total_revenue', 0) *2
 
         # Sum up the revenues from call sessions
         for entry in call_revenue_by_month:
             monthly_revenue[entry['month']] += entry.get('total_revenue', 0) *2
-            monthly_revenue[entry['month']]['call'] = entry.get('total_revenue', 0) *2
 
         # Sum up the revenues from call sessions
         for entry in gift_revenue_by_month:
             monthly_revenue[entry['month']] += entry.get('total_revenue', 0)
-            monthly_revenue[entry['month']]['gift'] = entry.get('total_revenue', 0) *2
 
         # Convert to a sorted list of tuples for easier processing
-        monthly_revenue = {str(i):j for i,j in monthly_revenue.items()}
+        monthly_revenue = {str(i):{"total_revenue":j,"date":str(i)} for i,j in monthly_revenue.items()}
+        
+        # Sum up the revenues from chat sessions
+        for entry in chat_revenue_by_month:
+            monthly_revenue[str(entry['month'])]['chat'] = entry.get('total_revenue', 0) *2
 
-        return Response(monthly_revenue)
+        # Sum up the revenues from call sessions
+        for entry in call_revenue_by_month:
+            monthly_revenue[str(entry['month'])]['call'] = entry.get('total_revenue', 0) *2
+
+        # Sum up the revenues from call sessions
+        for entry in gift_revenue_by_month:
+            monthly_revenue[str(entry['month'])]['gift'] = entry.get('total_revenue', 0) *2
+
+        return Response(monthly_revenue.values())
 
 class RevenueService(APIView):
     permission_classes = [IsAuthenticated]
@@ -539,26 +595,70 @@ class UserAct(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        today = timezone.now().date()
-        start_of_month = today.replace(day=1)
-        curr_month = start_of_month.month
+        # Get the start_date and end_date from query parameters
+        start_date_str = request.query_params.get('start_date')
+        end_date_str = request.query_params.get('end_date')
 
-        start_of_day = timezone.now().replace(hour=0, minute=0, second=0, microsecond=0)
+        # Default to today and one month ago if dates are not provided
+        if not start_date_str or not end_date_str:
+            end_date = timezone.now().date()
+            start_date = end_date - timedelta(days=30)
+        else:
+            try:
+                start_date = datetime.strptime(start_date_str, '%Y-%m-%d').date()
+                end_date = datetime.strptime(end_date_str, '%Y-%m-%d').date()
+            except (TypeError, ValueError):
+                raise ValidationError("Invalid date format. Use 'YYYY-MM-DD'.")
 
-        # Monthly active users (chats and calls)
-        chat_users_this_month = set(ChatStarted.objects.filter(started_at__gte=start_of_month).values_list('user', flat=True))
-        call_users_this_month = set(CallStarted.objects.filter(started_at__gte=start_of_month).values_list('user', flat=True))
-        monthly_active_users = chat_users_this_month.union(call_users_this_month)
+            if start_date > end_date:
+                raise ValidationError("start_date must be before end_date.")
 
-        # Daily active users (chats and calls)
-        chat_users_today = set(ChatStarted.objects.filter(started_at__gte=start_of_day).values_list('user', flat=True))
-        call_users_today = set(CallStarted.objects.filter(started_at__gte=start_of_day).values_list('user', flat=True))
-        daily_active_users = chat_users_today.union(call_users_today)
+        # Calculate daily active users
+        chat_users_daily = ChatStarted.objects.filter(started_at__date__range=(start_date, end_date)) \
+            .annotate(day=TruncDay('started_at')) \
+            .values('day') \
+            .annotate(count=Count('user', distinct=True))
+
+        call_users_daily = CallStarted.objects.filter(started_at__date__range=(start_date, end_date)) \
+            .annotate(day=TruncDay('started_at')) \
+            .values('day') \
+            .annotate(count=Count('user', distinct=True))
+
+        # Combine daily chat and call users
+        daily_active_users = {}
+        for entry in chat_users_daily:
+            day = entry['day']
+            daily_active_users[day] = daily_active_users.get(day, 0) + entry['count']
+
+        for entry in call_users_daily:
+            day = entry['day']
+            daily_active_users[day] = daily_active_users.get(day, 0) + entry['count']
+
+        # Calculate monthly active users
+        chat_users_monthly = ChatStarted.objects.filter(started_at__date__range=(start_date, end_date)) \
+            .annotate(month=TruncMonth('started_at')) \
+            .values('month') \
+            .annotate(count=Count('user', distinct=True))
+
+        call_users_monthly = CallStarted.objects.filter(started_at__date__range=(start_date, end_date)) \
+            .annotate(month=TruncMonth('started_at')) \
+            .values('month') \
+            .annotate(count=Count('user', distinct=True))
+
+        # Combine monthly chat and call users
+        monthly_active_users = {}
+        for entry in chat_users_monthly:
+            month = entry['month']
+            monthly_active_users[month] = monthly_active_users.get(month, 0) + entry['count']
+
+        for entry in call_users_monthly:
+            month = entry['month']
+            monthly_active_users[month] = monthly_active_users.get(month, 0) + entry['count']
 
         # Prepare the response data
         response_data = {
-            'monthly_active_users': len(monthly_active_users),
-            'daily_active_users': len(daily_active_users),
+            'daily_active_users': [{str(day): count} for day, count in daily_active_users.items()],
+            'monthly_active_users': [{str(month): count} for month, count in monthly_active_users.items()],
         }
 
         return Response(response_data)
@@ -594,57 +694,74 @@ class TopAstrlogerPerformance(APIView):
         start_date = request.GET.get('start_date')
         end_date = request.GET.get('end_date')
 
-        if not start_date and not end_date:
-            chat = ChatStarted.objects.all()
-            call = CallStarted.objects.all()
-        else:
-            chat = ChatStarted.objects.filter(started_at__date__gte=start_date, started_at__date__lte=end_date)
-            call = CallStarted.objects.filter(started_at__date__gte=start_date, started_at__date__lte=end_date)
+        if not start_date or not end_date:
+            return Response({'error': 'Please provide both start_date and end_date'}, status=status.HTTP_400_BAD_REQUEST)
 
-        chat_aggregates = chat.values('astrologer__id', 'astrologer__name').annotate(
-            total_sessions=Count('id'),
-            total_revenue=Sum('astro_charge')
-        )
+        start_date = datetime.strptime(start_date, '%Y-%m-%d').date()
+        end_date = datetime.strptime(end_date, '%Y-%m-%d').date()
 
-        # Get the number of call sessions and revenue by each astrologer
-        call_aggregates = call.values('astrologer__id', 'astrologer__name').annotate(
-            total_sessions=Count('id'),
-            total_revenue=Sum('astro_charge')
-        )
+        if start_date > end_date:
+            return Response({'error': 'start_date cannot be greater than end_date'}, status=status.HTTP_400_BAD_REQUEST)
 
-        # Combine chat and call aggregates
-        combined_aggregates = defaultdict(lambda: {'total_sessions': 0, 'total_revenue': 0})
+        monthly_aggregates = []
 
-        for item in chain(chat_aggregates, call_aggregates):
-            astro_id = item['astrologer__id']
-            astro_name = item['astrologer__name']
-            combined_aggregates[astro_id]['astrologer_name'] = astro_name
-            combined_aggregates[astro_id]['total_sessions'] += item['total_sessions']
-            combined_aggregates[astro_id]['total_revenue'] += item['total_revenue']
+        current_date = start_date
+        while current_date <= end_date:
+            first_day_of_month = current_date.replace(day=1)
+            _, last_day_of_month = calendar.monthrange(current_date.year, current_date.month)
+            last_day_of_month = current_date.replace(day=last_day_of_month)
 
-        # Convert combined_aggregates to a list of dictionaries for sorting
-        combined_aggregates_list = [
-            {
-                'astrologer_id': astro_id,
-                'astrologer_name': data['astrologer_name'],
-                'total_sessions': data['total_sessions'],
-                'total_revenue': data['total_revenue']
-            }
-            for astro_id, data in combined_aggregates.items()
-        ]
+            if last_day_of_month > end_date:
+                last_day_of_month = end_date
 
-        # Sort by total_sessions
-        sorted_by_sessions = sorted(combined_aggregates_list, key=lambda x: x['total_sessions'], reverse=True)
+            chat = ChatStarted.objects.filter(started_at__date__gte=first_day_of_month, started_at__date__lte=last_day_of_month)
+            call = CallStarted.objects.filter(started_at__date__gte=first_day_of_month, started_at__date__lte=last_day_of_month)
 
-        # Sort by total_revenue
-        sorted_by_revenue = sorted(combined_aggregates_list, key=lambda x: x['total_revenue'], reverse=True)
+            chat_aggregates = chat.values('astrologer__id', 'astrologer__name', 'astrologer__profile_picture').annotate(
+                total_sessions=Count('id'),
+                total_revenue=Sum('astro_charge')
+            )
 
-        response_data = {
-            'sessions_top': sorted_by_sessions,
-            'revenue_top': sorted_by_revenue
-        }
+            call_aggregates = call.values('astrologer__id', 'astrologer__name', 'astrologer__profile_picture').annotate(
+                total_sessions=Count('id'),
+                total_revenue=Sum('astro_charge')
+            )
 
-        return Response(response_data, status=status.HTTP_200_OK)
+            combined_aggregates = defaultdict(lambda: {'total_sessions': 0, 'total_revenue': 0})
+
+            for item in chain(chat_aggregates, call_aggregates):
+                astro_id = item['astrologer__id']
+                astro_name = item['astrologer__name']
+                profile_picture = item['astrologer__profile_picture']
+                combined_aggregates[astro_id]['astrologer_name'] = astro_name
+                combined_aggregates[astro_id]['profile_picture'] = "/media/" + profile_picture
+                combined_aggregates[astro_id]['total_sessions'] += item['total_sessions']
+                combined_aggregates[astro_id]['total_revenue'] += item['total_revenue']
+
+            combined_aggregates_list = [
+                {
+                    'astrologer_id': astro_id,
+                    'astrologer_name': data['astrologer_name'],
+                    'profile': data['profile_picture'],
+                    'total_sessions': data['total_sessions'],
+                    'total_revenue': data['total_revenue'],
+                    'month': first_day_of_month.strftime('%Y-%m')
+                }
+                for astro_id, data in combined_aggregates.items()
+            ]
+
+            sorted_by_sessions = sorted(combined_aggregates_list, key=lambda x: x['total_sessions'], reverse=True)[:10]
+            sorted_by_revenue = sorted(combined_aggregates_list, key=lambda x: x['total_revenue'], reverse=True)[:10]
+
+            monthly_aggregates.append({
+                'month': first_day_of_month.strftime('%Y-%m'),
+                'sessions_top': sorted_by_sessions,
+                'revenue_top': sorted_by_revenue
+            })
+
+            current_date = (last_day_of_month + timedelta(days=1)).replace(day=1)
+
+        return Response(monthly_aggregates, status=status.HTTP_200_OK)
 
 
 class ServicePopulatrity(APIView):
@@ -670,82 +787,129 @@ class ServicePopulatrity(APIView):
 
         return Response(sorted_service_popularity)
 
-# class TimeBasedAna(APIView):
-#     permission_classes = [IsAuthenticated]
+class TimeBasedAna(APIView):
+    permission_classes = [IsAuthenticated]
 
-#     def get(self, request):
-#         period = request.query_params.get('period', 'hourly')
-#         current_time = datetime.now()
+    def get(self, request):
+        period = 'hourly'
 
-#         if period == 'hourly':
-#             # Aggregate chat and call requests by hour
-#             chat_data = ChatStarted.objects.annotate(hour=TruncHour('started_at')).values('hour').annotate(count=Count('id'))
-#             call_data = CallStarted.objects.annotate(hour=TruncHour('started_at')).values('hour').annotate(count=Count('id'))
-#             aggregated_data = self.aggregate_data(chat_data, call_data, 'hour')
+        if period == 'hourly':
+            # Aggregate chat and call requests by hour
+            chat_data = ChatStarted.objects.annotate(hour=TruncHour('started_at')).values('hour').annotate(count=Count('id'))
+            call_data = CallStarted.objects.annotate(hour=TruncHour('started_at')).values('hour').annotate(count=Count('id'))
+            aggregated_data = self.aggregate_data(chat_data, call_data, period)
 
-#             # Format period as time (HH:00)
-#             formatted_data = [{'period': item['period'].strftime('%H:%M'), 'engagement_count': item['engagement_count']} for item in aggregated_data]
+            # Format period as time (HH:00)
+            formatted_data = [{'period': period, 'engagement_count': count} for period, count in aggregated_data.items()]
 
-#             # Find the maximum engagement period for each day
-#             max_engagement = self.find_max_engagement_daily(aggregated_data)
+            # Find the maximum engagement period
+            max_engagement = self.find_max_engagement(aggregated_data)
 
-#         else:
-#             return Response({"error": "Invalid period specified. Use 'hourly'."}, status=status.HTTP_400_BAD_REQUEST)
+            response_data = {
+                'engagement_stats': formatted_data,
+                'max_engagement': max_engagement
+            }
 
-#         response_data = {
-#             'engagement_stats': formatted_data,
-#             'max_engagement': max_engagement
-#         }
+            return Response(response_data, status=status.HTTP_200_OK)
 
-#         return Response(response_data, status=status.HTTP_200_OK)
+        else:
+            return Response({"error": "Invalid period specified. Use 'hourly'."}, status=status.HTTP_400_BAD_REQUEST)
 
-#     def aggregate_data(self, chat_data, call_data, period_key):
-#         # Combine chat and call data
-#         combined_data = {}
-#         for item in chat_data:
-#             period = item[period_key]
-#             if period not in combined_data:
-#                 combined_data[period] = 0
-#             combined_data[period] += item['count']
+    def aggregate_data(self, chat_data, call_data, period_type):
+        combined_data = defaultdict(int)
 
-#         for item in call_data:
-#             period = item[period_key]
-#             if period not in combined_data:
-#                 combined_data[period] = 0
-#             combined_data[period] += item['count']
+        if period_type=='hourly':
+            period_type = 'hour'
 
-#         # Convert combined data to a list of dictionaries
-#         aggregated_data = [
-#             {'period': period, 'engagement_count': count}
-#             for period, count in combined_data.items()
-#         ]
+        for item in chat_data:
+            period = item[period_type]
+            if isinstance(period, str):
+                period = datetime.strptime(period, '%Y-%m-%d %H:%M:%S')
+            period_str = period.strftime('%H:00')
+            combined_data[period_str] += item['count']
 
-#         return aggregated_data
+        for item in call_data:
+            period = item[period_type]
+            if isinstance(period, str):
+                period = datetime.strptime(period, '%Y-%m-%d %H:%M:%S')
+            period_str = period.strftime('%H:00')
+            combined_data[period_str] += item['count']
 
-#     def find_max_engagement_daily(self, aggregated_data):
-#         engagement_by_day = {}
+        return combined_data
 
-#         for item in aggregated_data:
-#             if 'period' in item and item['period']:
-#                 period = item['period']
-#                 try:
-#                     parsed_period = parse_datetime(period)
-#                     day = parsed_period.date()
+    def find_max_engagement(self, aggregated_data):
+        if not aggregated_data:
+            return {'period': '', 'engagement_count': 0}
 
-#                     if day not in engagement_by_day:
-#                         engagement_by_day[day] = {'max_engagement': 0, 'max_period': None}
+        max_period = max(aggregated_data, key=aggregated_data.get)
+        return {
+            'period': max_period,
+            'engagement_count': aggregated_data[max_period]
+        }
 
-#                     if item['engagement_count'] > engagement_by_day[day]['max_engagement']:
-#                         engagement_by_day[day]['max_engagement'] = item['engagement_count']
-#                         engagement_by_day[day]['max_period'] = period
+class TimeBasedAnaDaily(APIView):
+    permission_classes = [IsAuthenticated]
 
-#                 except Exception as e:
-#                     print(f"Error parsing period '{period}': {e}")
+    def get(self, request):
+        period = request.query_params.get('period', 'daily')
 
-#         # Find the overall maximum engagement period
-#         max_engagement = max(engagement_by_day.values(), key=lambda x: x['max_engagement'], default={'max_period': None, 'max_engagement': 0})
+        if period == 'daily':
+            chat_data = ChatStarted.objects.annotate(period=TruncDay('started_at')).values('period').annotate(count=Count('id'))
+            call_data = CallStarted.objects.annotate(period=TruncDay('started_at')).values('period').annotate(count=Count('id'))
+        elif period == 'weekly':
+            chat_data = ChatStarted.objects.annotate(period=TruncWeek('started_at')).values('period').annotate(count=Count('id'))
+            call_data = CallStarted.objects.annotate(period=TruncWeek('started_at')).values('period').annotate(count=Count('id'))
+        else:
+            return Response({"error": "Invalid period specified. Use 'hourly', 'daily', or 'weekly'."}, status=status.HTTP_400_BAD_REQUEST)
 
-#         return {
-#             'period': max_engagement['max_period'] if max_engagement['max_period'] is not None else "",
-#             'engagement_count': max_engagement['max_engagement']
-#         }
+        aggregated_data = self.aggregate_data(chat_data, call_data, period)
+
+        formatted_data = [{'period': self.format_period(period, period_type=period), 'engagement_count': count} for period, count in aggregated_data.items()]
+
+        max_engagement = self.find_max_engagement(aggregated_data, period_type=period)
+
+        response_data = {
+            'engagement_stats': formatted_data,
+            'max_engagement': max_engagement
+        }
+
+        return Response(response_data, status=status.HTTP_200_OK)
+
+    def aggregate_data(self, chat_data, call_data, period_type):
+        combined_data = defaultdict(int)
+
+        for item in chat_data:
+            period = item['period']
+            if isinstance(period, str):
+                period = datetime.strptime(period, '%Y-%m-%d %H:%M:%S')
+            combined_data[period] += item['count']
+
+        for item in call_data:
+            period = item['period']
+            if isinstance(period, str):
+                period = datetime.strptime(period, '%Y-%m-%d %H:%M:%S')
+            combined_data[period] += item['count']
+
+        return combined_data
+
+    def format_period(self, period, period_type):
+        if period_type == 'hourly':
+            return period.strftime('%H:00')
+        elif period_type == 'daily':
+            return period.strftime('%Y-%m-%d')
+        elif period_type == 'weekly':
+            # Format the start of the week to a readable string
+            week_start = period - timedelta(days=period.weekday())
+            return week_start.strftime('%Y-%m-%d')
+        else:
+            return period
+
+    def find_max_engagement(self, aggregated_data, period_type):
+        if not aggregated_data:
+            return {'period': '', 'engagement_count': 0}
+
+        max_period = max(aggregated_data, key=aggregated_data.get)
+        return {
+            'period': self.format_period(max_period, period_type),
+            'engagement_count': aggregated_data[max_period]
+        }

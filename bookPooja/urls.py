@@ -11,7 +11,7 @@ urlpatterns = [
      path('join-pooja/', JoinPoojaAPIview.as_view(),name="JoinPoojaAPIview"),
      path('join-pooja/<int:pk>/', JoinPoojaAPIview.as_view(),name="JoinPoojaAPIview"),
 
-    
+    path('remedy/',RemedyAPIview.as_view(), name="RemedyAPIview"),
 
      
 

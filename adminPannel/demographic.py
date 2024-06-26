@@ -61,7 +61,10 @@ class TotalAgeGenderUser(APIView):
         ages = []
         for user in UserProfile.objects.exclude(date_of_birth__isnull=True).exclude(date_of_birth__exact=''):
             if user.date_of_birth:
-                age = self.calculate_age(user.date_of_birth)
+                try:
+                    age = self.calculate_age(datetime.strptime(str(user.date_of_birth),"%d-%m-%Y"))
+                except:
+                    age = self.calculate_age(datetime.strptime(str(user.date_of_birth),"%Y-%m-%d"))
                 ages.append(age)
 
         average_age = sum(ages) / len(ages) if ages else 0
