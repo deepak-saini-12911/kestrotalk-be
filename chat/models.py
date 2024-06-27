@@ -59,6 +59,7 @@ class AssignAstro(models.Model):
     cancled = models.BooleanField(default=False)
     request_for = models.CharField(max_length=100, null=True, blank=True)
     user_details = models.ForeignKey(UserDetails, on_delete=models.CASCADE, null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True, null=True, blank=True)
 
 class NotificationStore(models.Model):
     sent_to = models.ForeignKey(User,models.CASCADE,null=True,blank=True)
